@@ -206,6 +206,7 @@ header.app-header {
   font-size: 0.92rem;
   background: linear-gradient(135deg, #ffffff 0%, var(--neon-purple-bright) 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   line-height: 1.2;
 }
@@ -437,8 +438,8 @@ header.app-header {
 }
 
 /* 9:16 Portrait Viewport strictly scaled to mobile screen (max-height: 36vh) */
-.video-stage-viewport {
-  position: relative;
+.video-stage-viewport, #video-viewport {
+  position: relative !important;
   aspect-ratio: 9 / 16;
   height: 36vh;
   max-height: 36vh;
@@ -446,7 +447,7 @@ header.app-header {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: hidden !important;
   margin: 0 auto;
 }
 
@@ -577,14 +578,14 @@ header.app-header {
   text-shadow: none !important;
 }
 
-/* ⚡ 60FPS Hardware-Accelerated Text Vertical Motion */
+/* ⚡ 60FPS Hardware-Accelerated Continuous Smooth Marquee Motion */
 @keyframes textScrollUp {
-  0%   { top: 100%; transform: translate3d(0, 0, 0); }
-  100% { top: 0%; transform: translate3d(0, -100%, 0); }
+  0%   { top: 100%; transform: translateY(0%); }
+  100% { top: -15%; transform: translateY(-100%); }
 }
 @keyframes textScrollDown {
-  0%   { top: 0%; transform: translate3d(0, -100%, 0); }
-  100% { top: 100%; transform: translate3d(0, 0, 0); }
+  0%   { top: -15%; transform: translateY(-100%); }
+  100% { top: 100%; transform: translateY(0%); }
 }
 #text-overlay-element.text-scroll-up {
   position: absolute !important;
@@ -594,6 +595,7 @@ header.app-header {
   text-align: center !important;
   display: flex !important;
   justify-content: center !important;
+  align-items: center !important;
   animation: textScrollUp var(--text-speed, 8s) linear infinite !important;
   will-change: transform, top !important;
 }
@@ -605,8 +607,24 @@ header.app-header {
   text-align: center !important;
   display: flex !important;
   justify-content: center !important;
+  align-items: center !important;
   animation: textScrollDown var(--text-speed, 8s) linear infinite !important;
   will-change: transform, top !important;
+}
+
+/* Hide ALL native browser center play buttons and controls overlay */
+video::-webkit-media-controls-overlay-play-button,
+video::-webkit-media-controls-start-playback-button,
+video::-webkit-media-controls-play-button,
+video::-webkit-media-controls-panel,
+video::-webkit-media-controls {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* 4. Animated Vertical Scrolling Marquee */
@@ -799,7 +817,7 @@ header.app-header {
   height: 0 !important;
 }
 
-.tab-nav-btn {
+.tab-btn, .tab-nav-btn {
   flex: 0 0 auto !important;
   padding: 6px 14px !important;
   font-size: 0.74rem !important;
@@ -821,43 +839,43 @@ header.app-header {
   user-select: none !important;
   -webkit-user-select: none !important;
 }
-.tab-nav-btn.active {
+.tab-btn.active, .tab-nav-btn.active {
   background: linear-gradient(135deg, #a855f7, #7c3aed) !important;
   border-color: #c084fc !important;
   color: #ffffff !important;
   box-shadow: 0 0 10px rgba(168, 85, 247, 0.6) !important;
 }
-.tab-nav-btn[data-tab="blur"].active {
+.tab-btn[data-tab="blur"].active, .tab-nav-btn[data-tab="blur"].active {
   background: linear-gradient(135deg, #06b6d4, #0891b2) !important;
   border-color: #22d3ee !important;
   color: #ffffff !important;
   box-shadow: 0 0 12px rgba(34, 211, 238, 0.6) !important;
 }
-.tab-nav-btn[data-tab="sponsor"].active {
+.tab-btn[data-tab="sponsor"].active, .tab-nav-btn[data-tab="sponsor"].active {
   background: linear-gradient(135deg, #0284c7, #0369a1) !important;
   border-color: #38bdf8 !important;
   color: #ffffff !important;
   box-shadow: 0 0 12px rgba(56, 189, 248, 0.6) !important;
 }
-.tab-nav-btn[data-tab="marquee"].active {
+.tab-btn[data-tab="marquee"].active, .tab-nav-btn[data-tab="marquee"].active {
   background: linear-gradient(135deg, #d97706, #b45309) !important;
   border-color: #f59e0b !important;
   color: #ffffff !important;
   box-shadow: 0 0 12px rgba(245, 158, 11, 0.6) !important;
 }
-.tab-nav-btn[data-tab="voice"].active {
+.tab-btn[data-tab="voice"].active, .tab-nav-btn[data-tab="voice"].active {
   background: linear-gradient(135deg, #10b981, #059669) !important;
   border-color: #34d399 !important;
   color: #ffffff !important;
   box-shadow: 0 0 12px rgba(16, 185, 129, 0.6) !important;
 }
-.tab-nav-btn[data-tab="logo"].active {
+.tab-btn[data-tab="logo"].active, .tab-nav-btn[data-tab="logo"].active {
   background: linear-gradient(135deg, #ec4899, #db2777) !important;
   border-color: #f472b6 !important;
   color: #ffffff !important;
   box-shadow: 0 0 12px rgba(236, 72, 153, 0.6) !important;
 }
-.tab-nav-btn[data-tab="media"].active {
+.tab-btn[data-tab="media"].active, .tab-nav-btn[data-tab="media"].active {
   background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
   border-color: #818cf8 !important;
   color: #ffffff !important;
@@ -950,6 +968,7 @@ header.app-header {
 /* Range Slider - Big, Touch-Friendly for Mobile Finger Dragging */
 .cyber-slider {
   -webkit-appearance: none;
+  appearance: none;
   width: 100% !important;
   height: 10px !important;
   background: rgba(255, 255, 255, 0.18) !important;
@@ -961,6 +980,7 @@ header.app-header {
 }
 .cyber-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
+  appearance: none;
   width: 28px !important;
   height: 28px !important;
   border-radius: 50% !important;
@@ -1325,9 +1345,6 @@ header.app-header {
 }
 
 #sponsor-overlay-element {
-  position: absolute;
-  left: 0;
-#sponsor-overlay-element {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
@@ -1347,25 +1364,22 @@ header.app-header {
   top: 12px !important;
 }
 .sponsor-banner-bar {
-  max-width: 70% !important;
-  font-size: 11px !important;
-  width: auto !important;
+  max-width: 100% !important;
+  width: 100% !important;
   margin: 0 auto !important;
-  background: rgba(8, 6, 18, 0.90) !important;
-  border: 1.5px solid #f59e0b !important;
-  border-radius: 8px !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  padding: 3px 10px !important;
+  background: linear-gradient(135deg, rgba(20, 15, 6, 0.94), rgba(42, 32, 10, 0.96)) !important;
+  border: 1.8px solid #fbbf24 !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  padding: 5px 8px !important;
   display: flex !important;
-  flex-direction: column !important;
+  flex-direction: row !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 1px !important;
-  text-align: center !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75), 0 0 12px rgba(245, 158, 11, 0.35) !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 14px rgba(245, 158, 11, 0.45), inset 0 0 10px rgba(251, 191, 36, 0.25) !important;
   box-sizing: border-box !important;
-  animation: glow-pulse 2s infinite ease-in-out;
   transform-origin: center center !important;
   will-change: transform, opacity !important;
   overflow: hidden !important;
@@ -1376,23 +1390,55 @@ header.app-header {
 .sponsor-banner-bar.sponsor-exiting {
   animation: sponsor-rollup-close 0.5s ease-in forwards !important;
 }
-.sponsor-top-tag,
-.sponsor-brand-tag {
-  color: #f59e0b !important;
-  font-weight: 800 !important;
-  font-size: 11px !important;
-  line-height: 1.2 !important;
-  letter-spacing: 0.2px !important;
-  white-space: nowrap !important;
+.sponsor-badge-col {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6) !important;
+  flex-shrink: 0 !important;
+  z-index: 2 !important;
 }
-.sponsor-bottom-tag,
-.sponsor-contact-tag {
-  color: #22d3ee !important;
-  font-weight: 700 !important;
-  font-size: 11px !important;
-  line-height: 1.15 !important;
+.sponsor-badge-icon {
+  font-size: 12px !important;
+  line-height: 1 !important;
+  display: inline-block !important;
+}
+.sponsor-text-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  text-align: left !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  z-index: 2 !important;
+}
+.sponsor-top-tag,
+.sponsor-brand-tag,
+#sponsor-top-tag {
+  color: #fde047 !important;
+  font-weight: 800 !important;
+  font-size: clamp(9px, 2.8vw, 11px) !important;
+  line-height: 1.25 !important;
   letter-spacing: 0.1px !important;
   white-space: nowrap !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.85) !important;
+}
+.sponsor-bottom-tag,
+.sponsor-contact-tag,
+#sponsor-bottom-tag {
+  color: #38bdf8 !important;
+  font-weight: 700 !important;
+  font-size: clamp(9px, 2.8vw, 11px) !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0.2px !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.85) !important;
 }
 .sponsor-ad-tag {
   color: #e2e8f0;
@@ -1513,9 +1559,9 @@ header.app-header {
 /* ══════════════════════════════════════════════════════════════
    ⚡ CRITICAL MOBILE VIEWPORT FIX: PIN STICKY VIDEO & SCROLL SETTINGS
 ══════════════════════════════════════════════════════════════ */
-.video-preview-wrapper, #video-stage-container {
-  position: sticky !important;
-  position: -webkit-sticky !important;
+.video-preview-wrapper, #video-stage-container, #video-preview-wrapper {
+  position: relative !important;
+  overflow: hidden !important;
   top: 0px !important;
   z-index: 9999 !important;
   background: #000 !important;
@@ -1530,7 +1576,7 @@ header.app-header {
 /* ══════════════════════════════════════════════════════════════
    ⚡ BOUND BLUR BOX & OVERLAYS TO VIDEO CONTAINER
 ══════════════════════════════════════════════════════════════ */
-#blur-overlay-box, .blur-mask, #blur-box {
+#blur-box-element, #blur-overlay-box, .blur-mask, #blur-box, #sponsor-overlay-element, .interactive-overlay {
   max-width: 100% !important;
   max-height: 100% !important;
   box-sizing: border-box !important;
@@ -1541,37 +1587,24 @@ header.app-header {
    ⚡ DYNAMIC UNROLL & ROLL-UP SPONSOR ANIMATION WITH TEXT GLOW
 ══════════════════════════════════════════════════════════════ */
 @keyframes sponsor-unroll-open {
-  0% { opacity: 0; transform: scaleX(0); }
-  100% { opacity: 1; transform: scaleX(1); }
-}
-  100% { opacity: 1; transform: scaleX(1); }
-}
-  50% {
-    opacity: 0.95;
-    transform: scaleX(1.04) scaleY(1.02);
-    filter: blur(0px);
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
   }
   100% {
     opacity: 1;
-    transform: scaleX(1) scaleY(1);
-    filter: blur(0px);
+    transform: scaleX(1);
   }
 }
 
 @keyframes sponsor-rollup-close {
-  0% { opacity: 1; transform: scaleX(1); }
-  100% { opacity: 0; transform: scaleX(0); }
-}
-  100% { opacity: 0; transform: scaleX(0); }
-}
-  35% {
-    opacity: 0.85;
-    transform: scaleX(0.85) scaleY(0.95);
+  0% {
+    opacity: 1;
+    transform: scaleX(1);
   }
   100% {
     opacity: 0;
-    transform: scaleX(0.02) scaleY(0.5);
-    filter: blur(4px);
+    transform: scaleX(0);
   }
 }
 
@@ -1602,45 +1635,30 @@ header.app-header {
 }
 
 
-/* ⚡ STRICT SPONSOR BOUNDS & PURE UNROLL / ROLL-UP MOTION */
-#sponsor-box, .sponsor-container, #sponsor-overlay-element, .sponsor-banner-bar {
-  max-width: 65% !important;
-  width: 65% !important;
-  left: 17.5% !important;
-  right: 17.5% !important;
-  font-size: 11px !important;
+/* ══════════════════════════════════════════════════════════════
+   ⚡ ROOMY SPONSOR BANNER & SMOOTH UNROLL MOTION
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  max-width: 95% !important;
+  width: 95% !important;
+  box-sizing: border-box !important;
+  margin: 0 auto !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  display: none;
+  justify-content: center !important;
+  align-items: center !important;
+  z-index: 25 !important;
+}
+
+#sponsor-box, .sponsor-container, .sponsor-banner-bar {
+  max-width: 100% !important;
+  width: 100% !important;
+  font-size: 11.5px !important;
   box-sizing: border-box !important;
   margin: 0 auto !important;
   transform-origin: center center !important;
   will-change: transform, opacity !important;
-}
-
-#blur-overlay-box {
-  box-sizing: border-box !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-}
-
-@keyframes sponsor-unroll-open {
-  0% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes sponsor-rollup-close {
-  0% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
 }
 
 #sponsor-box.sponsor-entering, .sponsor-container.sponsor-entering, .sponsor-banner-bar.sponsor-entering {

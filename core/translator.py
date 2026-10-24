@@ -15,143 +15,112 @@ import urllib.request
 import urllib.parse
 from typing import List, Dict, Any, Tuple
 
-# Chinese Drama Terminology Mapping & Context Rules
+# Modern Drama Terminology Mapping & Context Rules (No Royal Court / No Archaic Titles)
 DRAMA_TERMS_DICT = {
-    # 1. Royal Court & Period Titles
-    '皇上': 'ព្រះអង្គ',
-    '皇帝': 'ព្រះចៅអធិរាជ',
-    '朕': 'យើង (ស្ដេច)',
-    '陛下': 'ព្រះករុណាថ្លៃពិសេស',
-    '臣': 'ទូលបង្គំ',
-    '微臣': 'ទូលបង្គំ',
-    '奴才': 'ខ្ញុំម្ចាស់',
-    '奴婢': 'ខ្ញុំម្ចាស់',
-    '属下': 'កូនចៅ',
-    '末将': 'ទូលបង្គំមេទ័ព',
-    '王爷': 'ព្រះអង្គម្ចាស់',
-    '世子': 'ព្រះអង្គម្ចាស់',
-    '殿下': 'ព្រះអង្គម្ចាស់',
-    '娘娘': 'ព្រះម្នាង',
-    '皇后': 'ព្រះអគ្គមហេសី',
-    '贵妃': 'ព្រះម្នាង',
-    '公主': 'ព្រះនាង',
-    '郡主': 'ព្រះនាង',
-    '太后': 'ព្រះមាតាហ្លួង',
-    '太医': 'គ្រូពេទ្យហ្លួង',
-    '御医': 'គ្រូពេទ្យហ្លួង',
-    '宰相': 'នាយករដ្ឋមន្ត្រី',
-    '丞相': 'នាយករដ្ឋមន្ត្រី',
-    '国师': 'គ្រូព្រះរាជា',
-    '将军': 'មេទ័ព',
-    '元帅': 'មេទ័ពធំ',
-    '公公': 'លោកមេការហ្លួង',
-    
-    # 2. Martial Arts & Kinship & Politeness
-    '师父': 'លោកគ្រូ',
-    '师傅': 'លោកគ្រូ',
-    '师尊': 'លោកគ្រូ',
-    '师娘': 'អ្នកគ្រូ',
-    '师兄': 'រៀមច្បង',
-    '师姐': 'បងស្រីរួមគ្រូ',
-    '师弟': 'ប្អូនប្រុសរួមគ្រូ',
-    '师妹': 'ប្អូនស្រីរួមគ្រូ',
-    '掌门': 'មេបក្ស',
-    '少主': 'ម្ចាស់តូច',
-    '阁主': 'ម្ចាស់វិមាន',
-    '宗主': 'មេបក្ស',
-    '堂主': 'ប្រធានសាលា',
-    '帮主': 'មេបក្ស',
-    '前辈': 'លោកព្រឹទ្ធាចារ្យ',
-    '晚辈': 'ក្មេងជំនាន់ក្រោយ',
-    '侠客': 'អ្នកក្លាហាន',
-    '大侠': 'កំពូលអ្នកក្លាហាន',
-    '少侠': 'អ្នកក្លាហានវ័យក្មេង',
-    '姑娘': 'អ្នកនាង',
-    '公子': 'លោកប្រុស',
+    # 0. Modern Replacements for Imperial/Archaic Terms
+    '皇上': 'លោកប្រធាន',
+    '陛下': 'លោកប្រធាន',
+    '殿下': 'អ្នកប្រុស',
+    '王爷': 'លោកម្ចាស់ផ្ទះ',
+    '微臣': 'ខ្ញុំបាទ',
+    '奴才': 'ខ្ញុំ',
+    '臣妾': 'នាងខ្ញុំ',
+    '朕': 'ខ្ញុំ',
+    '本王': 'ខ្ញុំ',
+    '公主': 'អ្នកនាង',
+    '王妃': 'អ្នកស្រី',
+    '大人': 'លោកប្រធាន',
+    '驾到': 'មកដល់ហើយ',
+    '谢主隆恩': 'អរគុណច្រើន',
+    '万岁': 'ជោគជ័យ',
+
+    # 1. Modern Titles, Bosses & Family
+    '老板': 'ថៅកែ',
+    '董事长': 'លោកប្រធានក្រុមប្រឹក្សា',
+    '总经理': 'អគ្គនាយក',
+    '经理': 'អ្នកគ្រប់គ្រង',
+    '总裁': 'លោកប្រធាន',
+    '主管': 'ប្រធានផ្នែក',
+    '助理': 'ជំនួយការ',
+    '秘书': 'លេខា',
+    '司机': 'អ្នកបើកឡាន',
+    '保镖': 'អង្គរក្ស',
+    '管家': 'លោកមេផ្ទះ',
     '少爷': 'អ្នកប្រុស',
+    '小姐': 'អ្នកនាង',
     '夫人': 'អ្នកស្រី',
-    '老爷': 'លោកម្ចាស់',
-    '小姐': 'អ្នកនាងកញ្ញា',
-    '丫鬟': 'អ្នកបម្រើស្រី',
-    '仆人': 'អ្នកបម្រើ',
+    '先生': 'លោក',
+    '女士': 'លោកស្រី',
+    '少夫人': 'អ្នកស្រីតូច',
+    '老爷': 'លោកម្ចាស់ផ្ទះ',
+    '太太': 'អ្នកស្រី',
     
-    # 3. Family & Relationships
-    '夫君': 'ម្ចាស់បង',
-    '相公': 'ម្ចាស់បង',
+    # 2. Modern Kinship & Relationships
+    '老公': 'ប្តីសម្លាញ់',
+    '老婆': 'ប្រពន្ធសម្លាញ់',
+    '夫君': 'បងសម្លាញ់',
+    '相公': 'បងសម្លាញ់',
     '娘子': 'អូនសម្លាញ់',
-    '爹': 'លោកឪពុក',
-    '爹爹': 'លោកប៉ា',
+    '亲爱的': 'សម្លាញ់ចិត្ត',
+    '宝贝': 'កូនសម្លាញ់',
+    '爸': 'ប៉ា',
+    '爹': 'ប៉ា',
+    '爹爹': 'ប៉ា',
     '父亲': 'លោកឪពុក',
-    '娘': 'អ្នកម្តាយ',
+    '妈': 'ម៉ាក់',
+    '娘': 'ម៉ាក់',
     '娘亲': 'ម៉ាក់',
     '母亲': 'អ្នកម្តាយ',
     '哥哥': 'បងប្រុស',
     '大哥': 'បងធំ',
     '二哥': 'បងទីពីរ',
     '姐姐': 'បងស្រី',
+    '大姐': 'បងស្រីធំ',
     '妹妹': 'ប្អូនស្រី',
     '弟弟': 'ប្អូនប្រុស',
     '儿子': 'កូនប្រុស',
     '女儿': 'កូនស្រី',
+    '爷爷': 'លោកតា',
+    '奶奶': 'លោកយាយ',
+    '叔叔': 'ពូ',
+    '阿姨': 'មីង',
     
-    # 4. Drama Expressions & Commands
-    '遵命': 'សូមទទួលបញ្ជា',
-    '谢主隆恩': 'អរព្រះគុណព្រះអង្គជាអនេក',
-    '平身': 'ក្រោកឡើង',
-    '赐座': 'ផ្តល់កន្លែងអង្គុយ',
-    '慢着': 'ឈប់សិន',
-    '且慢': 'បង្អង់សិន',
-    '放肆': 'ពាលមែន',
-    '大胆': 'ថ្លើមធំមែន',
-    '饶命': 'សូមមេត្តាលើកលែងជីវិតផង',
-    '救命': 'ជួយផង',
-    '有刺客': 'មានឃាតករ',
-    '护驾': 'ការពារព្រះរាជា',
-    '不可': 'មិនបានទេ',
-    '快走': 'ឆាប់រត់ទៅ',
-    '找死': 'ចង់ស្លាប់មែនទេ',
-    '住手': 'ឈប់ដៃភ្លាម',
-    '对不起': 'សុំទោស',
-    '我爱你': 'បងស្រឡាញ់អូន',
-    '嫁给我': 'រៀបការជាមួយបងទៅ',
-    '滚': 'ចេញទៅ',
-    '胡闹': 'ផ្តេសផ្តាស',
-    '岂有此理': 'គ្មានហេតុផលសោះ',
-
-    # 5. Continuous Drama Dialogue Phrases
-    '皇上驾到，万岁万岁万万岁！': 'ព្រះមហាក្សត្រយាងមកដល់ហើយ សូមព្រះអង្គមានព្រះជន្មយឺនយូររាប់ម៉ឺនឆ្នាំ!',
-    '微臣叩见陛下，愿吾皇万岁万岁万万岁。': 'ទូលបង្គំសូមក្រាបថ្វាយបង្គំព្រះករុណាថ្លៃពិសេស សូមព្រះអង្គមានព្រះជន្មយឺនយូរ!',
-    '平身吧，今日边关可有紧要军情奏报？': 'ក្រោកឡើងចុះ តើថ្ងៃនេះនៅសមរភូមិមានការវិវត្តយ៉ាងណាដែរ?',
-    '启奏陛下，镇北将军大破敌军，边境已全线告捷！': 'ក្រាបបង្គំទូលព្រះអង្គ មេទ័ពបានវាយបំបាក់កងទ័ពសត្រូវ ទទួលបានជ័យជម្នះធំធេងហើយ!',
-    '好！传朕旨意，重赏三军将士，今晚大摆庆功宴！': 'ល្អណាស់! ចូរចេញរាជសារ ផ្តល់រង្វាន់ធំដល់កងទ័ព និងរៀបចំពិធីជប់លៀងអបអរជ័យជម្នះ!',
-    '多谢皇上圣恩！娘娘得知定然欢喜万分。': 'អរព្រះគុណព្រះអង្គជាអនេក! ព្រះម្នាងដឹងដំណឹងនេះប្រាកដជារីករាយខ្លាំងណាស់!',
-    '臣妾恭贺陛下，边疆大定，天下太平！': 'ខ្ញុំម្ចាស់សូមអបអរសាទរព្រះអង្គ ផែនដីមានសន្តិភាព ប្រជាជនបានសុខក្សេមក្សាន្ត!',
-    '爱妃免礼，今日能有此胜，实乃天佑我朝。': 'ព្រះម្នាងកុំគិតច្រើន ជ័យជម្នះថ្ងៃនេះ គឺជាមហាមង្គលនៃនគរយើង!',
-    '启禀陛下，太医已将安神良药备好，请皇上保重龙体。': 'ក្រាបបង្គំទូលព្រះអង្គ គ្រូពេទ្យហ្លួងបានរៀបចំឱសថរួចរាល់ហើយ សូមទ្រង់ថែរក្សាព្រះកាយ!',
-    '朕知道了，众卿平身，即刻拟旨昭告天下！': 'យើងជ្រាបហើយ ទាំងអស់គ្នាក្រោកឡើង ចូរប្រកាសរាជសារដំណឹងល្អនេះទូទាំងនគរភ្លាម!',
-    '臣遵旨！愿吾皇圣寿无疆，大汉江山万年永固！': 'ទូលបង្គំសូមទទួលបញ្ជា! សូមព្រះអង្គមានព្រះជន្មយឺនយូរ នគររុងរឿងជានិច្ច!',
-    '陛下英明神武，文治武功，名垂青史！': 'ព្រះករុណាពិតជាទ្រង់ឈ្លាសវៃ មានមហិទ្ធិឫទ្ធិអស្ចារ្យ កេរ្តិ៍ឈ្មោះល្បីរន្ទឺ!',
-    '快传朕口谕，令户部拨银百万，抚恤阵亡将士家属。': 'ឆាប់បញ្ជូនរាជបញ្ជា ផ្តល់ប្រាក់រង្វាន់ជួយសង្គ្រោះដល់គ្រួសារយុទ្ធជនពលីភ្លាម!',
-    '陛下仁德兼备，真乃万民之福也！': 'ព្រះអង្គពោរពេញដោយព្រះគុណធម៌ ពិតជាសំណាងធំនៃប្រជានុរាស្ត្រ!',
-    '谢主隆恩，吾皇万岁万岁万万岁！': 'អរព្រះគុណព្រះអង្គជាអនេក សូមព្រះអង្គមានព្រះជន្មយឺនយូរ!',
-    '退朝吧，今夜宫中同庆，共享太平盛世！': 'ចេញទៅចុះ យប់នេះយើងនឹងរួមគ្នាសប្បាយរីករាយក្នុងព្រះបរមរាជវាំង!',
-    '恭送陛下，吾皇万岁万万岁！': 'សូមជូនដំណើរព្រះករុណា សូមទ្រង់មានព្រះជន្មយឺនយូរ!',
-    '臣等告退，愿陛下龙体康泰！': 'ទូលបង្គំទាំងអស់គ្នាសូមលាត្រឡប់ទៅវិញ សូមទ្រង់មានព្រះរាជសុខភាពល្អបរិបូរ!'
+    # 3. Modern Conversational Drama Dialogue Phrases
+    '你到底想怎么样？': 'តើឯងចង់បានយ៉ាងម៉េចទៀត?',
+    '放开我！': 'លែងខ្ញុំភ្លាម!',
+    '不要过来！': 'កុំចូលមក!',
+    '我告诉你，不可能！': 'ខ្ញុំប្រាប់ឯងទៅចុះ គ្មានផ្លូវទេ!',
+    '你给我站住！': 'ឯងឈប់នៅទីហ្នឹងភ្លាម!',
+    '你听我解释！': 'ឯងស្តាប់ខ្ញុំពន្យល់សិនទៅ!',
+    '我不听！我不听！': 'ខ្ញុំមិនស្តាប់ទេ! ខ្ញុំមិនស្តាប់ទេ!',
+    '对不起，我错了。': 'សុំទោស ខ្ញុំខុសហើយ។',
+    '我真的好爱你。': 'បងពិតជាស្រឡាញ់អូនខ្លាំងណាស់។',
+    '你为什么总是这样？': 'ហេតុអីបានជាឯងតែងតែធ្វើបែបហ្នឹង?',
+    '今天的事，没完！': 'រឿងថ្ងៃនេះ មិនទាន់ចប់ទេ!',
+    '你别太过分了！': 'ឯងកុំជ្រុលហួសហេតុពេក!',
+    '我没事，不用担心。': 'ខ្ញុំមិនអីទេ មិនបាច់បារម្ភទេ។',
+    '快点走吧，来不及了。': 'ឆាប់ឡើងទៅ មិនទាន់ពេលទេ។',
+    '救命啊！有人吗？': 'ជួយផង! មានអ្នកណានៅទីនេះទេ?',
+    '谁怕谁啊！': 'អ្នកណាខ្លាចអ្នកណា!',
+    '你疯了吗？': 'ឯងឆ្កួតហើយមែនទេ?',
+    '滚出去！': 'ចេញទៅក្រៅភ្លាម!',
+    '不可理喻！': 'និយាយគ្នាមិនដឹងរឿងសោះ!',
+    '你胡说八道！': 'ឯងនិយាយផ្តេសផ្តាស!'
 }
 
-DRAMA_SYSTEM_PROMPT = """You are a master Chinese-to-Khmer period & modern drama dialogue translator specialized in Lip-Sync Dubbing.
-បកប្រែឱ្យត្រូវតាមសាច់រឿងភាគចិន ប្រើពាក្យធម្មជាតិ រស់រវើក មានអារម្មណ៍ (Natural conversational Khmer Drama style) មិនបកប្រែពាក្យរឹងស្តូកដូចអានសៀវភៅឡើយ។ ប្រយោគខ្លី ខ្លឹម និងស៊ីសង្វាក់គ្នានឹងចលនាមាត់តួអង្គ (Strict Lip-Sync)!
+DRAMA_SYSTEM_PROMPT = """You are a master Chinese-to-Khmer Modern Drama dialogue translator specialized in Lip-Sync Dubbing.
+បកប្រែជាភាសានិយាយខ្មែរទំនើបធម្មជាតិ (Natural Modern Conversational Khmer) ដូចការសន្ទនាក្នុងខ្សែភាពយន្តភាគសម័យបច្ចុប្បន្ន ១០០%។
+ដាច់ខាតហាមប្រើពាក្យរាជសព្ទ ពាក្យបុរាណ ភាសាស្តេច ឬរាជវាំង (ដូចជា ព្រះអង្គ, ព្រះករុណា, ព្រះអង្គម្ចាស់, ទូលបង្គំ, ព្រះមហាក្សត្រ, ម្ចាស់ក្សត្រី, ព្រះនាង, ក្រាបទូល, បន្ទូល, សោយ, យាង) ជាដាច់ខាត! ត្រូវបកប្រែជាភាសាសម័យទំនើប៖ ខ្ញុំ, ឯង, លោក, អ្នក, បង, អូន, លោកប្រធាន, ថៅកែ, ម៉ាក់, ប៉ា។
+ប្រយោគត្រូវខ្លី ខ្លឹម រស់រវើក និងស៊ីសង្វាក់គ្នានឹងចលនាមាត់តួអង្គ (Strict Lip-Sync)!
 
 Mandatory Lip-Sync & Translation Rules:
-1. Strict Lip-Sync & Syllable Duration Matching:
-   - Match the spoken duration of the original phrase. Keep Khmer lines concise, punchy, and compact.
+1. Pure Modern Conversational Speech (STRICT NO ROYAL TERMS):
+   - Always use natural everyday modern Khmer spoken in films, series, and street dialogues.
+   - Absolutely NO royal pronouns (NO ព្រះអង្គ, NO ព្រះករុណា, NO ទូលបង្គំ).
+   - Use standard everyday pronouns: ខ្ញុំ / ឯង / លោក / អ្នក / បង / អូន / ពួកយើង / គេ.
+2. Strict Lip-Sync & Syllable Duration Matching:
+   - Match the spoken duration of the original Chinese phrase. Keep Khmer lines concise, punchy, and compact.
    - NEVER generate lengthy explanations or verbose phrasing that outlasts the actor's mouth movement.
-   - When the actor closes their mouth, the Khmer line must naturally finish.
-2. Authentic Khmer Drama Dialogue Terminology:
-   - Royal / Court: ព្រះអង្គ, ទូលបង្គំ, ព្រះនាង, គ្រូពេទ្យហ្លួង, ខ្ញុំម្ចាស់, ទទួលបញ្ជា!
-   - Romance / Couples: ម្ចាស់បង / អូន / បង / អូនសម្លាញ់
-   - Kinship / Family: លោកឪពុក, អ្នកម្តាយ, រៀមច្បង, ប្អូនស្រី, ប្អូនប្រុស
-   - Drama Confrontation / Anger: តិរច្ឆាន!, ថ្លើមធំសម្បើមណាស់!, សម្លាប់វាទៅ!, សូមមេត្តាលើកលែងជីវិត!, ចង់ងាប់មែនទេ!
 3. Natural Conversational Emotion:
    - Sound like real professional Khmer voice actors dubbing TV dramas: punchy, emotional, rhythmic, and natural."""
 
@@ -171,21 +140,58 @@ FLUENT_KHMER_REPLACEMENTS = [
     (r'លោកឪពុករបស់ខ្ញុំ', 'លោកឪពុកខ្ញុំ'),
     (r'អ្នកម្តាយរបស់ខ្ញុំ', 'អ្នកម្តាយខ្ញុំ'),
     (r'ហេតុអ្វីបានជាអ្នកញ៉ាំខ្ញុំ\??', 'កំពុងធ្វើស្អីដាក់ខ្ញុំហ្នឹង?'),
+        # Purge Royal / Archaic Court Vocabulary into Modern Conversational Khmer
+    (r'ព្រះចៅអធិរាជ', 'លោកប្រធាន'),
+    (r'ព្រះចៅ', 'លោកប្រធាន'),
+    (r'ព្រះមហាក្សត្រ', 'លោកប្រធាន'),
+    (r'ព្រះរាជា', 'លោកប្រធាន'),
+    (r'ព្រះករុណាថ្លៃពិសេស', 'លោកប្រធាន'),
+    (r'ព្រះករុណា', 'លោក'),
+    (r'ព្រះអង្គម្ចាស់ក្សត្រី', 'អ្នកនាង'),
+    (r'ព្រះអង្គម្ចាស់', 'លោក'),
+    (r'ព្រះអង្គ', 'លោក'),
+    (r'ទូលបង្គំជាខ្ញុំ', 'ខ្ញុំបាទ'),
+    (r'ទូលបង្គំ', 'ខ្ញុំបាទ'),
+    (r'ម្ចាស់ក្សត្រី', 'អ្នកនាង'),
+    (r'ព្រះនាង', 'អ្នកនាង'),
+    (r'ព្រះរាជបុត្រី', 'កូនស្រី'),
+    (r'ព្រះរាជបុត្រ', 'កូនប្រុស'),
+    (r'រាជបុត្រ', 'កូនប្រុស'),
+    (r'រាជវាំង', 'ភូមិគ្រឹះ'),
+    (r'ក្រាបទូល', 'ប្រាប់'),
+    (r'ទ្រង់ត្រាស់', 'គាត់និយាយ'),
+    (r'មានបន្ទូល', 'និយាយ'),
+    (r'បន្ទូល', 'សម្តី'),
+    (r'សោយទិវង្គត', 'ស្លាប់'),
+    (r'សោយ', 'ញ៉ាំ'),
+    (r'យាងទៅ', 'ទៅ'),
+    (r'យាងមក', 'មក'),
+    (r'យាង', 'អញ្ជើញ'),
 ]
 
-def detect_dialogue_gender(zh_text: str = '', km_text: str = '') -> str:
+def detect_dialogue_role(zh_text: str = '', km_text: str = '') -> str:
     """
-    Detects whether speaker is Male or Female based on Chinese original and Khmer translation.
-    Returns 'male' or 'female'.
+    Detects whether speaker character is 'male', 'female', 'child', or 'elder'.
     """
     zh = str(zh_text or '')
     km = str(km_text or '')
 
-    female_zh = ['妈', '妹', '姐', '女', '娘', '妻', '妾', '夫人', '姑娘', '她', '这女人', '丫鬟', '婆婆', '阿姨', '小姨']
-    male_zh = ['爸', '哥', '弟', '男', '爷', '夫君', '相公', '皇上', '朕', '他', '少爷', '公子', '兄弟', '大人', '叔叔', '舅舅']
+    # 1. Elder character
+    elder_keywords = ['លោកតា', 'លោកយាយ', 'យាយ', 'តា', 'ចាស់', 'ព្រឹទ្ធាចារ្យ', '爷爷', '奶奶', '姥姥', '姥爷', '老头', '老太']
+    if any(k in km for k in elder_keywords) or any(k in zh for k in elder_keywords):
+        return 'elder'
 
-    female_km = ['នាង', 'អូន', 'អ្នកនាង', 'ម៉ាក់', 'ម៉ែ', 'យាយ', 'កូនស្រី', 'ម្ចាស់ក្សត្រី', 'អ្នកស្រី', 'ស្រី', 'ប្អូនស្រី', 'នារី', 'នាងខ្ញុំ', 'អ្នកម្តាយ']
-    male_km = ['បង', 'លោក', 'ពូ', 'តា', 'ស្ដេច', 'ឪពុក', 'ប៉ា', 'កូនប្រុស', 'បុរស', 'ចៅហ្វាយ', 'ប្រុស', 'មេទ័ព', 'បងប្រុស', 'ខ្ញុំបាទ', 'ព្រះអង្គ']
+    # 2. Child character
+    child_keywords = ['កូន', 'កុមារ', 'ក្មេង', 'ក្មួយ', '小孩', '儿子', '女儿', '宝贝', '宝宝', '小朋友']
+    if any(k in km for k in child_keywords) or any(k in zh for k in child_keywords):
+        return 'child'
+
+    # 3. Female vs Male
+    female_zh = ['妈', '妹', '姐', '女', '娘', '妻', '妾', '夫人', '姑娘', '她', '这女人', '丫鬟', '婆婆', '阿姨', '小姨', '老婆', '小姐']
+    male_zh = ['爸', '哥', '弟', '男', '爷', '夫君', '相公', '他', '少爷', '公子', '兄弟', '大人', '叔叔', '舅舅', '老公', '老板']
+
+    female_km = ['នាង', 'អូន', 'អ្នកនាង', 'ម៉ាក់', 'ម៉ែ', 'កូនស្រី', 'អ្នកស្រី', 'ស្រី', 'ប្អូនស្រី', 'នារី', 'នាងខ្ញុំ', 'អ្នកម្តាយ', 'បងស្រី']
+    male_km = ['បង', 'លោក', 'ពូ', 'ឪពុក', 'ប៉ា', 'កូនប្រុស', 'បុរស', 'ចៅហ្វាយ', 'ប្រុស', 'មេទ័ព', 'បងប្រុស', 'ខ្ញុំបាទ', 'ថៅកែ', 'អ្នកប្រុស']
 
     f_score = sum(2 for k in female_zh if k in zh) + sum(1 for k in female_km if k in km)
     m_score = sum(2 for k in male_zh if k in zh) + sum(1 for k in male_km if k in km)
@@ -194,10 +200,13 @@ def detect_dialogue_gender(zh_text: str = '', km_text: str = '') -> str:
         return 'female'
     elif m_score > f_score:
         return 'male'
-    
-    # Context hints: if addressing '爸' (Dad) angrily or talking about money, default to male actor
-    if any(k in zh for k in ['爸', '哥', '兄弟', '钱']):
-        return 'male'
+    return 'male'
+
+def detect_dialogue_gender(zh_text: str = '', km_text: str = '') -> str:
+    """Detects whether speaker is 'male' or 'female'."""
+    role = detect_dialogue_role(zh_text, km_text)
+    if role in ['female']:
+        return 'female'
     return 'male'
 
 def translate_single_query(text: str, source_lang: str = 'zh-CN', target_lang: str = 'km') -> str:
@@ -244,8 +253,7 @@ def translate_single_query(text: str, source_lang: str = 'zh-CN', target_lang: s
                 if result and any('\u1780' <= c <= '\u17FF' for c in result):
                     for zh, km in DRAMA_TERMS_DICT.items():
                         if zh in text_clean and km not in result:
-                            if zh in ['皇上', '朕', '陛下'] and 'ស្តេច' in result:
-                                result = result.replace('ស្តេច', km)
+                            result = result.replace(zh, km)
                     for pat, rep in FLUENT_KHMER_REPLACEMENTS:
                         result = re.sub(pat, rep, result)
                     return result.strip()
@@ -263,7 +271,7 @@ def translate_single_query(text: str, source_lang: str = 'zh-CN', target_lang: s
     if cleaned_khmer:
         return cleaned_khmer
 
-    return "សូមទ្រង់ព្រះមេត្តាប្រោស រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរ"
+    return "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរ នាគហ្សង AI"
 
 def parse_srt(srt_content: str) -> List[Dict[str, Any]]:
     """Parses SRT content into structured cue blocks."""
@@ -287,10 +295,24 @@ def parse_srt(srt_content: str) -> List[Dict[str, Any]]:
                 start_str = parts[0].strip()
                 end_str = parts[1].strip()
                 
+                def _ts_to_sec(ts: str) -> float:
+                    try:
+                        s = ts.strip().replace(',', '.')
+                        p = s.split(':')
+                        if len(p) == 3:
+                            return float(p[0]) * 3600 + float(p[1]) * 60 + float(p[2])
+                        elif len(p) == 2:
+                            return float(p[0]) * 60 + float(p[1])
+                        return float(s)
+                    except Exception:
+                        return 0.0
+
                 cues.append({
                     'index': len(cues) + 1,
                     'start_str': start_str,
                     'end_str': end_str,
+                    'start': round(_ts_to_sec(start_str), 3),
+                    'end': round(_ts_to_sec(end_str), 3),
                     'text': text,
                     'text_km': ''
                 })
@@ -309,21 +331,31 @@ def format_srt(cues: List[Dict[str, Any]], use_km: bool = True) -> str:
 
 def translate_srt(srt_content: str, progress_callback=None) -> Tuple[str, List[Dict[str, Any]]]:
     """Translates entire SRT content from Chinese to natural Khmer and assigns speaker gender."""
+    import concurrent.futures
     cues = parse_srt(srt_content)
     total = len(cues)
-    
-    for i, cue in enumerate(cues):
+    if not cues:
+        return "", []
+
+    def _trans_cue(cue_item):
+        i, cue = cue_item
         orig = cue.get('text', '')
         km = translate_single_query(orig, source_lang='zh-CN', target_lang='km')
         cue['text_km'] = km
+        role = detect_dialogue_role(orig, km)
+        cue['role'] = role
+        cue['gender'] = 'female' if role == 'female' else 'male'
+        cue['voice'] = role
+        return (i, cue)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+        results = list(executor.map(_trans_cue, enumerate(cues)))
+
+    results.sort(key=lambda x: x[0])
+    cues = [r[1] for r in results]
+
+    if progress_callback:
+        progress_callback(100, cues[-1] if cues else None)
         
-        # Dual-Voice Speaker Detection: Piseth (male) vs Sreymom (female)
-        gender = detect_dialogue_gender(orig, km)
-        cue['gender'] = gender
-        cue['voice'] = 'male' if gender == 'male' else 'female'
-        
-        if progress_callback:
-            progress_callback(int(((i + 1) / total) * 100), cue)
-            
     translated_srt = format_srt(cues, use_km=True)
     return translated_srt, cues

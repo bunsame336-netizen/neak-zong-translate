@@ -359,7 +359,7 @@ def _build_filter_graph(
 
     # 0. Resolution Scale to max 720p (Crucial for Render.com 512MB RAM & ultrafast <30s render)
     out = next_pad()
-    steps.append(f"{current_pad}scale='trunc(min(720,iw)/2)*2':-2:flags=fast_bilinear{out}")
+    steps.append(f"{current_pad}scale=trunc(min(720\\,iw)/2)*2:-2{out}")
     current_pad = out
 
     # 1. Flip Horizontal
@@ -713,7 +713,7 @@ def render_segment(
     # Audio handling: When custom audio (Khmer TTS / ducked soundtrack) is present, map it directly
     has_audio_out = False
     if has_custom_audio:
-        audio_mix = f"[{audio_input_idx}:a]volume=1.3[aout]"
+        audio_mix = f"[{audio_input_idx}:a]volume=1.3,apad=pad_dur=1000[aout]"
         filter_complex = f"{filter_complex};{audio_mix}" if filter_complex else f"[0:v]null[vout];{audio_mix}"
         if not out_pad or out_pad == '[0:v]':
             out_pad = '[vout]'
@@ -736,6 +736,10 @@ def render_segment(
         '-threads', '4',
         '-crf', '23',
         '-pix_fmt', 'yuv420p',
+        '-profile:v', 'main',
+        '-level', '4.0',
+        '-shortest',
+        '-movflags', '+faststart',
         output_segment_path
     ])
     
@@ -870,12 +874,42 @@ def _render_direct_fast(
     """Direct single-pass render with multi-threading (-threads 4), ultrafast preset, and active progress reporting."""
     ff = ffmpeg_bin or find_ffmpeg()
     opts = options or {}
-    
-    cmd = [ff, '-y', '-i', input_video_path]
-    next_input_idx = 1
-    
+    has_custom_audio = bool(audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100)
     logo_opts = opts.get('logo_overlay')
     has_logo = bool(logo_opts and logo_opts.get('enabled') and logo_opts.get('path') and os.path.exists(logo_opts['path']))
+
+    has_blur = bool(opts.get('blur_mask', {}).get('enabled'))
+    has_crop = bool(opts.get('crop_percent', 0) > 0)
+    has_flip = bool(opts.get('flip_horizontal'))
+    has_color = bool(opts.get('brightness', 0) != 0 or opts.get('contrast', 1.0) != 1.0)
+    needs_video_reencode = has_blur or has_crop or has_flip or has_color or has_logo
+
+    # 1. Ultra-Fast Stream-Copy Mux (1-2 seconds) if no video re-encoding filters requested
+    if not needs_video_reencode and has_custom_audio:
+        fast_cmd = [
+            ff, '-y', '-nostdin',
+            '-i', input_video_path,
+            '-i', audio_path,
+            '-map', '0:v:0',
+            '-map', '1:a:0',
+            '-c:v', 'copy',
+            '-c:a', 'aac', '-b:a', '192k',
+            '-shortest',
+            '-movflags', '+faststart',
+            output_video_path
+        ]
+        try:
+            res_fast = subprocess.run(fast_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
+            if res_fast.returncode == 0 and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0:
+                if progress_callback:
+                    progress_callback(100, "✓ Render & Mux រួចរាល់ ១០០% (Fast Copy)!")
+                return True
+        except Exception as e_fast:
+            print(f"[Fast Mux Exception] {e_fast}", flush=True)
+
+    cmd = [ff, '-y', '-nostdin', '-threads', '4', '-i', input_video_path]
+    next_input_idx = 1
+    
     logo_input_idx = None
     if has_logo:
         cmd.extend(['-i', logo_opts['path']])
@@ -883,7 +917,6 @@ def _render_direct_fast(
         next_input_idx += 1
         
     orig_has_audio = has_audio_track(input_video_path, ffmpeg_bin=ff)
-    has_custom_audio = bool(audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100)
     audio_input_idx = None
     if has_custom_audio:
         cmd.extend(['-i', audio_path])
@@ -895,7 +928,7 @@ def _render_direct_fast(
     # Audio handling: When custom audio (Khmer TTS / ducked soundtrack) is present, map it directly
     has_audio_out = False
     if has_custom_audio:
-        audio_mix = f"[{audio_input_idx}:a]volume=1.6,apad[aout]"
+        audio_mix = f"[{audio_input_idx}:a]volume=1.6,apad=pad_dur=1000[aout]"
         filter_complex = f"{filter_complex};{audio_mix}" if filter_complex else f"[0:v]null[vout];{audio_mix}"
         if not out_pad or out_pad == '[0:v]':
             out_pad = '[vout]'
@@ -917,11 +950,14 @@ def _render_direct_fast(
         '-threads', '4',
         '-crf', '23',
         '-pix_fmt', 'yuv420p',
+        '-profile:v', 'main',
+        '-level', '4.0',
+        '-shortest',
         '-movflags', '+faststart',
         output_video_path
     ])
     
-    # Active Progress Monitor Thread to advance 80% -> 98% smoothly
+    # Active Progress Monitor Thread to advance smoothly
     stop_event = threading.Event()
     def _progress_advancer():
         steps = [
@@ -933,7 +969,7 @@ def _render_direct_fast(
             (98, "សរសេរឯកសារចុងក្រោយ...")
         ]
         for pct, msg in steps:
-            if stop_event.wait(timeout=1.8):
+            if stop_event.wait(timeout=1.5):
                 break
             if progress_callback:
                 progress_callback(pct, msg)
@@ -942,21 +978,27 @@ def _render_direct_fast(
     advancer_thread.start()
 
     try:
-        # Avoid PIPE deadlock: discard logs via DEVNULL to prevent OS buffer blocking (Timeout: 300s)
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+        # Non-blocking subprocess execution with 60s max timeout and stderr pipe
+        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
         stop_event.set()
         advancer_thread.join(timeout=0.5)
 
         ok = res.returncode == 0 and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
         if not ok:
-            print(f"[FFmpeg Warning] Complex render failed, executing safe fast mux fallback with Khmer audio...", flush=True)
-            fallback_cmd = [ff, '-y', '-threads', '4', '-i', input_video_path]
+            print(f"[FFmpeg Warning] Complex render failed, executing safe fast copy mux...", flush=True)
+            fallback_cmd = [ff, '-y', '-nostdin', '-i', input_video_path]
             if has_custom_audio:
-                fallback_cmd.extend(['-i', audio_path, '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-b:a', '192k'])
+                fallback_cmd.extend([
+                    '-i', audio_path,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy',
+                    '-c:a', 'aac', '-b:a', '192k',
+                    '-shortest'
+                ])
             else:
                 fallback_cmd.extend(['-c', 'copy'])
             fallback_cmd.extend(['-movflags', '+faststart', output_video_path])
-            subprocess.run(fallback_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+            subprocess.run(fallback_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=20)
 
         ok = os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
         if ok and progress_callback:
@@ -964,16 +1006,21 @@ def _render_direct_fast(
         return ok
     except (subprocess.TimeoutExpired, Exception) as e:
         stop_event.set()
-        print(f"[Direct Render Timeout/Exception] {e}, executing emergency fast mux fallback...", flush=True)
-        # Attempt minimal emergency copy / mux with Khmer voice
+        print(f"[Direct Render Timeout/Exception] {e}, executing emergency fast copy mux...", flush=True)
         try:
-            em_cmd = [ff, '-y', '-threads', '4', '-i', input_video_path]
+            em_cmd = [ff, '-y', '-nostdin', '-i', input_video_path]
             if has_custom_audio:
-                em_cmd.extend(['-i', audio_path, '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-b:a', '192k'])
+                em_cmd.extend([
+                    '-i', audio_path,
+                    '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy',
+                    '-c:a', 'aac', '-b:a', '192k',
+                    '-shortest'
+                ])
             else:
                 em_cmd.extend(['-c', 'copy'])
             em_cmd.extend(['-movflags', '+faststart', output_video_path])
-            subprocess.run(em_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+            subprocess.run(em_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=20)
             ok = os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
             if ok and progress_callback:
                 progress_callback(100, "✓ រួចរាល់ ១០០%!")
@@ -1008,15 +1055,26 @@ def render_final_video(
         print(f"[Render Final Video Exception] {e}", flush=True)
         ok = False
 
-    # Emergency fallback: Always mux custom Khmer audio
+    # Emergency fallback: Always mux custom Khmer audio with H.264 main profile
     if not ok or not os.path.exists(output_video_path) or os.path.getsize(output_video_path) == 0:
         print("[Render Final Video Emergency] Producing output video via fast mux fallback with Khmer audio...", flush=True)
         ff = ffmpeg_bin or find_ffmpeg()
         fb_cmd = [ff, '-y', '-threads', '4', '-i', input_video_path]
         if audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100:
-            fb_cmd.extend(['-i', audio_path, '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-b:a', '192k'])
+            fb_cmd.extend([
+                '-i', audio_path,
+                '-filter_complex', '[1:a]volume=1.6,apad=pad_dur=1000[aout]',
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
+                '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
+                '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',
+                '-map', '0:v:0', '-map', '[aout]', '-shortest'
+            ])
         else:
-            fb_cmd.extend(['-c', 'copy'])
+            fb_cmd.extend([
+                '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
+                '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
+                '-c:a', 'copy'
+            ])
         fb_cmd.extend(['-movflags', '+faststart', output_video_path])
         try:
             subprocess.run(fb_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)

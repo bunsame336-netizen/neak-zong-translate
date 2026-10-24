@@ -11,3 +11,6 @@ node_modules/
 .venv
 temp_text/
 *.log
+test_*.wav
+test_*.mp3
+update_*.py

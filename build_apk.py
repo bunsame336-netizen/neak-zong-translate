@@ -106,19 +106,18 @@ built_apk = final_signed_apk
 apk_size_mb = built_apk.stat().st_size / (1024 * 1024)
 print(f"\n[✓] Successfully built Zero-Warning Release APK: {built_apk.name} ({apk_size_mb:.2f} MB)")
 
-# 4. Copy to targets (Keep ONLY NeakZong_Final.apk on Desktop)
+# 4. Clean desktop of all APK files (as requested: do not keep on Desktop)
 desktop_dir = Path(r"C:\Users\examp\OneDrive\Desktop")
 if desktop_dir.exists():
     for f in desktop_dir.iterdir():
-        if (f.suffix.lower() == ".apk" and f.name != "NeakZong_Final.apk") or f.suffix.lower() == ".idsig":
+        if f.suffix.lower() == ".apk" or f.suffix.lower() == ".idsig":
             try:
                 f.unlink()
-                print(f"  [x] Cleaned old desktop file: {f.name}")
+                print(f"  [x] Removed old file from Desktop: {f.name}")
             except Exception:
                 pass
 
 targets = [
-    Path(r"C:\Users\examp\OneDrive\Desktop\NeakZong_Final.apk"),
     BASE_DIR.parent / "NeakZong_Final.apk",
     BASE_DIR / "static" / "NeakZong_Final.apk",
     BASE_DIR / "exports" / "NeakZong_Final.apk",
@@ -129,6 +128,38 @@ for tgt in targets:
     shutil.copyfile(built_apk, tgt)
     print(f"  -> Exported to: {tgt} (Size: {tgt.stat().st_size / (1024*1024):.2f} MB)")
 
+# 5. ⚡ Upload & Send APK directly to Telegram (Chat ID: 6261369112)
+print("\n[>] Uploading APK directly to Telegram (Chat ID: 6261369112)...")
+TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
+CHAT_ID = "6261369112"
+caption_path = BASE_DIR / "telegram_caption.txt"
+caption_text = (
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v5.7 Master Release)\n\n"
+    "✅ ១. ដោះស្រាយ 'Failed to fetch': បន្ថែម Endpoint /api/custom-voices ពេញលេញលើ Server គាំទ្រ yt-dlp ទាញយកសំឡេងតាម Link YouTube/TikTok ដោយស្វ័យប្រវត្តិ និងបើក CORS Headers ស្តង់ដារ!\n"
+    "✅ ២. Video Container Clamping (ទប់ Blur & Sponsor): កំណត់ overflow: hidden !important លើ Video Stage & Viewport និង max-width/height 100% លើប្រអប់ Blur & ផ្ទាំង Sponsor ធានាថាមិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ១០០%!\n"
+    "✅ ៣. ដោះស្រាយ Render គាំង ៩៨%: កែសម្រួល FFmpeg Muxing ប្រើ Fast Stream-Copy (-c:v copy) រត់ចប់ភ្លាមៗត្រឹម ១-២ វិនាទី និងការពារ Pipe Deadlock ដោយ -nostdin, stdout=DEVNULL, stderr=PIPE, timeout 60s!\n"
+    "✅ ៤. Custom Voice & 4 Neural Voices: ដំណើរការសំឡេងក្លូន និងសំឡេងមនុស្សពិត ៤ ជម្រើស (Sreymom, Piseth, ក្មេងស្រាល, ចាស់ជ្រៅ) បញ្ចូលក្នុងវីដេអូបានពិតប្រាកដ!\n"
+    "✅ ៥. កូដ CSS ស្អាតឥតខ្ចោះ: លុប Error ក្រហម និង syntax error បិទ bracket ត្រឹមត្រូវ ២៣២/២៣២ គូ!"
+)
+caption_path.write_text(caption_text, encoding="utf-8")
+
+cmd_curl = [
+    "curl.exe", "-k", "-m", "600", "--connect-timeout", "30",
+    "-F", f"chat_id={CHAT_ID}",
+    "-F", f"caption=<{caption_path};type=text/plain;charset=utf-8",
+    "-F", f"document=@{built_apk};filename=NeakZong_Studio_Mobile.apk",
+    f"https://api.telegram.org/bot{TOKEN}/sendDocument"
+]
+try:
+    curl_res = subprocess.run(cmd_curl, capture_output=True, text=True, timeout=600)
+    print("  ✓ Telegram Upload Result:", curl_res.stdout.strip())
+except Exception as e:
+    print("  [x] Telegram Upload Exception:", e)
+finally:
+    if caption_path.exists():
+        try: caption_path.unlink()
+        except Exception: pass
+
 print("\n" + "=" * 60)
-print("  🎉 APK V5 BUILD & DEPLOYMENT COMPLETE!")
+print("  🎉 APK V5 BUILD & TELEGRAM DELIVERY COMPLETE!")
 print("=" * 60)

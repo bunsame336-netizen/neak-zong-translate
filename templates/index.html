@@ -134,100 +134,158 @@
       box-sizing: border-box !important;
     }
 
-    /* ⚡ REFINED SPONSOR (MAX-WIDTH 90%, FONT 11px-13px, SMOOTH POP-UP & SLIDE-DOWN) */
+    /* ⚡ VIDEO PLAYER MOBILE OPTIMIZATION */
+    #previewVideo {
+      max-width: 100% !important;
+      outline: none !important;
+    }
+
+    /* ⚡ REFINED SPONSOR (GOLD RIBBON & BADGE, METALLIC SHIMMER, NO TEXT CUTOFF) */
     #sponsor-overlay-element {
       position: absolute !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 12px !important;
-      width: 100% !important;
+      left: 50% !important;
+      top: 88% !important;
+      transform: translate(-50%, -50%) !important;
+      width: 94% !important;
+      max-width: 94% !important;
       display: none;
       justify-content: center !important;
       align-items: center !important;
-      pointer-events: none !important;
+      pointer-events: auto !important;
+      cursor: grab !important;
       z-index: 25 !important;
+      box-sizing: border-box !important;
     }
     #sponsor-overlay-element.active-visible {
       display: flex !important;
     }
     .sponsor-banner-bar {
-      max-width: 70% !important;
-      font-size: 11px !important;
-      width: auto !important;
+      position: relative !important;
+      overflow: hidden !important;
+      max-width: 100% !important;
+      width: 100% !important;
       margin: 0 auto !important;
-      background: rgba(8, 6, 18, 0.90) !important;
-      border: 1.5px solid #f59e0b !important;
-      border-radius: 8px !important;
-      backdrop-filter: blur(8px) !important;
-      -webkit-backdrop-filter: blur(8px) !important;
-      padding: 3px 10px !important;
+      background: linear-gradient(135deg, rgba(20, 15, 6, 0.94), rgba(42, 32, 10, 0.96)) !important;
+      border: 1.8px solid #fbbf24 !important;
+      border-radius: 12px !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      padding: 5px 10px !important;
       display: flex !important;
-      flex-direction: column !important;
+      flex-direction: row !important;
       align-items: center !important;
-      justify-content: center !important;
-      gap: 1px !important;
-      text-align: center !important;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75), 0 0 12px rgba(245, 158, 11, 0.35) !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 14px rgba(245, 158, 11, 0.45), inset 0 0 10px rgba(251, 191, 36, 0.25) !important;
       box-sizing: border-box !important;
-      animation: glow-pulse 2s infinite ease-in-out;
+      animation: sponsor-gentle-float 3s ease-in-out infinite, sponsor-gold-glow 2.5s ease-in-out infinite !important;
       transform-origin: center center !important;
       will-change: transform, opacity !important;
-      overflow: hidden !important;
+    }
+    .sponsor-shimmer-sweep {
+      position: absolute !important;
+      top: 0 !important;
+      left: -120% !important;
+      width: 60% !important;
+      height: 100% !important;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), rgba(251, 191, 36, 0.6), transparent) !important;
+      transform: skewX(-25deg) !important;
+      animation: gold-light-sweep 3.2s infinite !important;
+      pointer-events: none !important;
+      z-index: 1 !important;
+    }
+    .sponsor-badge-col {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 26px !important;
+      height: 26px !important;
+      border-radius: 50% !important;
+      background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6) !important;
+      flex-shrink: 0 !important;
+      z-index: 2 !important;
+    }
+    .sponsor-badge-icon {
+      font-size: 14px !important;
+      line-height: 1 !important;
+      display: inline-block !important;
+    }
+    .sponsor-text-col {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      justify-content: center !important;
+      text-align: left !important;
+      flex: 1 !important;
+      min-width: 0 !important;
+      white-space: nowrap !important;
+      z-index: 2 !important;
     }
     .sponsor-top-tag, #sponsor-top-tag {
-      color: #f59e0b !important;
+      color: #fde047 !important;
       font-weight: 800 !important;
-      font-size: 11px !important;
-      line-height: 1.2 !important;
-      letter-spacing: 0.2px !important;
-      white-space: nowrap !important;
-    }
-    .sponsor-bottom-tag, #sponsor-bottom-tag {
-      color: #22d3ee !important;
-      font-weight: 700 !important;
-      font-size: 11px !important;
-      line-height: 1.15 !important;
+      font-size: clamp(9.5px, 2.8vw, 11px) !important;
+      line-height: 1.25 !important;
       letter-spacing: 0.1px !important;
       white-space: nowrap !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85) !important;
     }
-    @keyframes glow-pulse {
+    .sponsor-bottom-tag, #sponsor-bottom-tag {
+      color: #38bdf8 !important;
+      font-weight: 700 !important;
+      font-size: clamp(9.5px, 2.8vw, 11px) !important;
+      line-height: 1.25 !important;
+      letter-spacing: 0.2px !important;
+      white-space: nowrap !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85) !important;
+    }
+    @keyframes gold-light-sweep {
+      0% { left: -120%; }
+      35%, 100% { left: 160%; }
+    }
+    @keyframes sponsor-gentle-float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+    @keyframes sponsor-gold-glow {
       0%, 100% {
-        box-shadow: 0 0 10px rgba(245, 158, 11, 0.45), inset 0 0 8px rgba(168, 85, 247, 0.25);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 12px rgba(245, 158, 11, 0.4);
         border-color: #f59e0b;
       }
       50% {
-        box-shadow: 0 0 20px rgba(245, 158, 11, 0.85), 0 0 25px rgba(34, 211, 238, 0.6), inset 0 0 12px rgba(245, 158, 11, 0.35);
-        border-color: #38bdf8;
+        box-shadow: 0 4px 22px rgba(0, 0, 0, 0.9), 0 0 24px rgba(251, 191, 36, 0.8), inset 0 0 12px rgba(251, 191, 36, 0.4);
+        border-color: #fde047;
       }
     }
     /* ⚡ DYNAMIC UNROLL & ROLL-UP SPONSOR ANIMATION WITH TEXT GLOW */
     @keyframes sponsor-unroll-open {
       0% {
         opacity: 0;
-        transform: scaleX(0);
+        transform: scale(0.7);
       }
       100% {
         opacity: 1;
-        transform: scaleX(1);
+        transform: scale(1);
       }
     }
 
     @keyframes sponsor-rollup-close {
       0% {
         opacity: 1;
-        transform: scaleX(1);
+        transform: scale(1);
       }
       100% {
         opacity: 0;
-        transform: scaleX(0);
+        transform: scale(0.7);
       }
     }
 
     .sponsor-banner-bar.sponsor-entering {
-      animation: sponsor-unroll-open 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+      animation: sponsor-unroll-open 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
     }
     .sponsor-banner-bar.sponsor-exiting {
-      animation: sponsor-rollup-close 0.5s ease-in forwards !important;
+      animation: sponsor-rollup-close 0.4s ease-in forwards !important;
     }
 
     .sponsor-top-tag, #sponsor-top-tag {
@@ -331,27 +389,49 @@
     }
 
     .video-toolbar {
-      height: 24px !important;
-      min-height: 24px !important;
-      padding: 1px 4px !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      padding: 3px 6px !important;
       flex-shrink: 0 !important;
       display: flex !important;
       align-items: center !important;
       justify-content: space-between !important;
-      background: #080612 !important;
+      background: #0b0918 !important;
+      border-top: 1px solid rgba(168, 85, 247, 0.25) !important;
+      border-radius: 0 0 8px 8px !important;
+      gap: 4px !important;
+      z-index: 30 !important;
     }
     .video-toolbar .playback-controls {
       display: flex !important;
       align-items: center !important;
-      gap: 3px !important;
+      gap: 4px !important;
+      flex-wrap: nowrap !important;
     }
     .video-toolbar .btn-ctrl {
-      font-size: 0.62rem !important;
-      padding: 2px 5px !important;
-      height: 20px !important;
+      font-size: 0.72rem !important;
+      padding: 3px 7px !important;
+      height: 28px !important;
+      border-radius: 6px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 3px !important;
+      touch-action: manipulation !important;
     }
     .video-toolbar .time-display {
-      font-size: 0.58rem !important;
+      font-size: 0.65rem !important;
+      font-weight: 700 !important;
+      color: #38bdf8 !important;
+      white-space: nowrap !important;
+    }
+    .video-scrubber-bar {
+      width: 100% !important;
+      padding: 0 6px !important;
+      box-sizing: border-box !important;
+      background: #080612 !important;
     }
 
     .auto-process-banner {
@@ -423,7 +503,7 @@
       height: 0 !important;
     }
 
-    .tab-nav-btn {
+    .tab-btn, .tab-nav-btn {
       flex: 0 0 auto !important;
       padding: 6px 14px !important;
       font-size: 0.74rem !important;
@@ -444,48 +524,99 @@
       box-sizing: border-box !important;
       user-select: none !important;
       -webkit-user-select: none !important;
+      touch-action: manipulation !important;
+      -webkit-tap-highlight-color: transparent !important;
     }
-    .tab-nav-btn.active {
+    .tab-btn.active, .tab-nav-btn.active {
       background: linear-gradient(135deg, #a855f7, #7c3aed) !important;
       border-color: #c084fc !important;
       color: #ffffff !important;
       box-shadow: 0 0 10px rgba(168, 85, 247, 0.6) !important;
     }
-    .tab-nav-btn[data-tab="blur"].active {
+    .tab-btn[data-tab="blur"].active, .tab-nav-btn[data-tab="blur"].active {
       background: linear-gradient(135deg, #06b6d4, #0891b2) !important;
       border-color: #22d3ee !important;
       color: #ffffff !important;
       box-shadow: 0 0 12px rgba(34, 211, 238, 0.6) !important;
     }
-    .tab-nav-btn[data-tab="sponsor"].active {
+    .tab-btn[data-tab="sponsor"].active, .tab-nav-btn[data-tab="sponsor"].active {
       background: linear-gradient(135deg, #0284c7, #0369a1) !important;
       border-color: #38bdf8 !important;
       color: #ffffff !important;
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.6) !important;
     }
-    .tab-nav-btn[data-tab="marquee"].active {
+    .tab-btn[data-tab="marquee"].active, .tab-nav-btn[data-tab="marquee"].active {
       background: linear-gradient(135deg, #d97706, #b45309) !important;
       border-color: #f59e0b !important;
       color: #ffffff !important;
       box-shadow: 0 0 12px rgba(245, 158, 11, 0.6) !important;
     }
-    .tab-nav-btn[data-tab="voice"].active {
+    .tab-btn[data-tab="voice"].active, .tab-nav-btn[data-tab="voice"].active {
       background: linear-gradient(135deg, #10b981, #059669) !important;
       border-color: #34d399 !important;
       color: #ffffff !important;
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.6) !important;
     }
-    .tab-nav-btn[data-tab="logo"].active {
+    .tab-btn[data-tab="logo"].active, .tab-nav-btn[data-tab="logo"].active {
       background: linear-gradient(135deg, #ec4899, #db2777) !important;
       border-color: #f472b6 !important;
       color: #ffffff !important;
       box-shadow: 0 0 12px rgba(236, 72, 153, 0.6) !important;
     }
-    .tab-nav-btn[data-tab="media"].active {
+    .tab-btn[data-tab="media"].active, .tab-nav-btn[data-tab="media"].active {
       background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
       border-color: #818cf8 !important;
       color: #ffffff !important;
       box-shadow: 0 0 12px rgba(99, 102, 241, 0.6) !important;
+    }
+
+    /* ⚡ 60FPS Hardware-Accelerated Continuous Smooth Marquee Motion */
+    @keyframes textScrollUp {
+      0%   { top: 100%; transform: translateY(0%); }
+      100% { top: -15%; transform: translateY(-100%); }
+    }
+    @keyframes textScrollDown {
+      0%   { top: -15%; transform: translateY(-100%); }
+      100% { top: 100%; transform: translateY(0%); }
+    }
+    #text-overlay-element.text-scroll-up {
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      text-align: center !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      animation: textScrollUp var(--text-speed, 8s) linear infinite !important;
+      will-change: transform, top !important;
+    }
+    #text-overlay-element.text-scroll-down {
+      position: absolute !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      text-align: center !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      animation: textScrollDown var(--text-speed, 8s) linear infinite !important;
+      will-change: transform, top !important;
+    }
+
+    /* Hide ALL native browser center play buttons and controls overlay */
+    video::-webkit-media-controls-overlay-play-button,
+    video::-webkit-media-controls-start-playback-button,
+    video::-webkit-media-controls-play-button,
+    video::-webkit-media-controls-panel,
+    video::-webkit-media-controls {
+      display: none !important;
+      -webkit-appearance: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+      width: 0 !important;
+      height: 0 !important;
     }
 
     /* Active Tab Panel */
@@ -497,7 +628,7 @@
       border-radius: 6px !important;
       box-sizing: border-box !important;
       gap: 4px !important;
-      display: none !important;
+      display: none;
     }
     .tab-panel-card.active {
       display: flex !important;
@@ -534,34 +665,51 @@
       margin-bottom: 2px !important;
     }
 
-    /* Touch-friendly Sliders */
+    /* Touch-friendly Sliders (Smooth 60fps Mobile Drag) */
     .cyber-slider {
       width: 100% !important;
-      height: 6px !important;
-      margin: 2px 0 !important;
-      touch-action: pan-x !important;
+      height: 38px !important;
+      padding: 12px 0 !important;
+      margin: 0 !important;
+      touch-action: none !important;
       -webkit-appearance: none !important;
       appearance: none !important;
+      background: transparent !important;
       cursor: pointer !important;
+    }
+    .cyber-slider::-webkit-slider-runnable-track {
+      width: 100% !important;
+      height: 8px !important;
+      background: rgba(255, 255, 255, 0.16) !important;
+      border-radius: 4px !important;
+      border: 1px solid rgba(168, 85, 247, 0.4) !important;
     }
     .cyber-slider::-webkit-slider-thumb {
       -webkit-appearance: none !important;
       appearance: none !important;
-      width: 20px !important;
-      height: 20px !important;
+      width: 28px !important;
+      height: 28px !important;
       border-radius: 50% !important;
-      background: var(--neon-purple-bright) !important;
-      border: 2px solid #ffffff !important;
-      box-shadow: 0 0 6px rgba(168, 85, 247, 0.8) !important;
+      background: linear-gradient(135deg, #c084fc, #9333ea) !important;
+      border: 2.5px solid #ffffff !important;
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.9) !important;
       cursor: pointer !important;
+      margin-top: -10px !important;
+    }
+    .cyber-slider::-moz-range-track {
+      width: 100% !important;
+      height: 8px !important;
+      background: rgba(255, 255, 255, 0.16) !important;
+      border-radius: 4px !important;
+      border: 1px solid rgba(168, 85, 247, 0.4) !important;
     }
     .cyber-slider::-moz-range-thumb {
-      width: 20px !important;
-      height: 20px !important;
+      width: 28px !important;
+      height: 28px !important;
       border-radius: 50% !important;
       background: var(--neon-purple-bright) !important;
-      border: 2px solid #ffffff !important;
-      box-shadow: 0 0 6px rgba(168, 85, 247, 0.8) !important;
+      border: 2.5px solid #ffffff !important;
+      box-shadow: 0 0 8px rgba(168, 85, 247, 0.8) !important;
       cursor: pointer !important;
     }
 
@@ -615,15 +763,12 @@
       -webkit-text-stroke: 0px !important;
     }
   
-/* ⚡ STRICT SPONSOR BOUNDS & PURE UNROLL / ROLL-UP MOTION */
-#sponsor-box, .sponsor-container, #sponsor-overlay-element, .sponsor-banner-bar {
-  max-width: 65% !important;
-  width: 65% !important;
-  left: 17.5% !important;
-  right: 17.5% !important;
-  font-size: 11px !important;
+/* ⚡ ROOMY SPONSOR BANNER & SMOOTH UNROLL MOTION */
+#sponsor-box, .sponsor-banner-bar {
+  max-width: 100% !important;
+  width: 100% !important;
+  font-size: 11.5px !important;
   box-sizing: border-box !important;
-  margin: 0 auto !important;
   transform-origin: center center !important;
   will-change: transform, opacity !important;
 }
@@ -632,6 +777,7 @@
   box-sizing: border-box !important;
   max-width: 100% !important;
   max-height: 100% !important;
+  overflow: hidden !important;
 }
 
 @keyframes sponsor-unroll-open {
@@ -693,7 +839,11 @@
       </div>
     </div>
 
-    <div class="header-actions-row">
+    <div class="header-actions-row" style="display: flex; align-items: center; gap: 6px;">
+      <!-- Server Settings Trigger -->
+      <button type="button" class="btn-ctrl" onclick="promptServerUrl()" style="cursor: pointer; background: rgba(56, 189, 248, 0.12); border: 1.5px solid rgba(56, 189, 248, 0.5); padding: 4px 8px; border-radius: 20px; display: flex; align-items: center; gap: 4px; color: #38bdf8; font-size: 0.72rem; font-weight: 700;" title="🌐 កំណត់ Server Cloud API URL">
+        <span>🌐 Cloud</span>
+      </button>
       <!-- Clean VIP Status & Admin Generator Trigger -->
       <button type="button" class="header-license-pill" id="header-license-pill" onclick="openAdminModal()" style="cursor: pointer; background: rgba(245, 158, 11, 0.15); border: 1.5px solid #f59e0b; padding: 4px 10px; border-radius: 20px; display: flex; align-items: center; gap: 6px; box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);" title="🔑 ចុចទីនេះដើម្បីបើកផ្ទាំង Admin បង្កើត Key ជូនភ្ញៀវ">
         <span class="status-dot" style="background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
@@ -713,7 +863,7 @@
       <!-- ⚡ QUICK ACTION CONTROL BAR: VIDEO 2 STYLE -->
       <div class="video-main-actions-bar" style="display: flex; gap: 6px; width: 100%; margin-bottom: 4px;">
         <button type="button" id="btn-main-start-process" class="btn-start-process-green" onclick="triggerAutoProcessPipeline()" style="flex: 1.3; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; border: 1.5px solid #34d399; border-radius: 8px; font-size: 0.85rem; font-weight: 800; padding: 7px 10px; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 0 12px rgba(16, 185, 129, 0.45); cursor: pointer;">
-          <span>▶️ ដំណើរការ</span>
+          <span>✨ ចាប់ផ្ដើមបកប្រែ (Translate &amp; Dub)</span>
         </button>
         <button type="button" id="btn-save-all" class="btn-save-all-blue" onclick="handleSaveAllVideos()" style="flex: 1; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; border: 1.5px solid #38bdf8; border-radius: 8px; font-size: 0.76rem; font-weight: 700; padding: 7px 8px; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;">
           <span>💾 រក្សាទុកទាំងអស់</span>
@@ -734,7 +884,7 @@
             </div>
           </div>
 
-          <video id="previewVideo" playsinline webkit-playsinline controls preload="auto" style="display:none; width: 100%; height: 100%; object-fit: contain; background: #000;"></video>
+          <video id="previewVideo" playsinline webkit-playsinline preload="auto" style="display:none; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer;"></video>
 
           <!-- LIVE INTERACTIVE OVERLAYS LAYER -->
           <div class="video-overlay-layer" id="video-overlay-layer">
@@ -755,8 +905,8 @@
               </svg>
             </div>
 
-            <!-- 3. Static Text Overlay (Dual-Tone) -->
-            <div class="interactive-overlay" id="text-overlay-element" title="អូសរំកិលអក្សរលើវីដេអូ" style="display: none;">
+            <!-- 3. Static Text Overlay (Dual-Tone) - Default: OFF -->
+            <div class="interactive-overlay" id="text-overlay-element" title="អូសរំកិលអក្សរលើវីដេអូ" style="display: none !important;">
               <div class="rendered-text-content" id="rendered-text-val">
                 <span id="text-part1-preview" class="text-preview-part1">នាគហ្សង</span>
                 <span id="text-part2-preview" class="text-preview-part2"> បកប្រែ</span>
@@ -770,24 +920,41 @@
               </div>
             </div>
 
-            <!-- 5. Custom Sponsor Banner Overlay (2 Lines) -->
-            <div class="interactive-overlay" id="sponsor-overlay-element" class="sponsor-container interactive-overlay">
-              <div class="sponsor-banner-bar" id="sponsor-box" class="sponsor-banner-bar">
-                <div class="sponsor-top-tag" id="sponsor-top-tag">📢 ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor</div>
-                <div class="sponsor-bottom-tag" id="sponsor-bottom-tag">📱 088 9 111 400 | Telegram</div>
+            <!-- 5. Custom Sponsor Banner Overlay (Gold Ribbon & Badge) - Default: OFF -->
+            <div class="interactive-overlay sponsor-container" id="sponsor-overlay-element" style="display: none;">
+              <div class="sponsor-banner-bar gold-ribbon" id="sponsor-banner-bar">
+                <div class="sponsor-shimmer-sweep"></div>
+                <div class="sponsor-badge-col">
+                  <span class="sponsor-badge-icon">👑</span>
+                </div>
+                <div class="sponsor-text-col">
+                  <div class="sponsor-top-tag" id="sponsor-top-tag">✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor</div>
+                  <div class="sponsor-bottom-tag" id="sponsor-bottom-tag">📞 088 9 111 400 | Telegram</div>
+                </div>
               </div>
             </div>
 
           </div>
         </div>
 
-        <!-- Playback Bar below Video -->
+        <!-- Video Scrubber Progress Track -->
+        <div class="video-scrubber-bar">
+          <input type="range" min="0" max="100" step="0.1" value="0" class="cyber-slider" id="video-scrubber" oninput="onScrubVideo(this.value)">
+        </div>
+
+        <!-- Playback Bar below Video (Prominent Touch Controls) -->
         <div class="video-toolbar">
           <div class="playback-controls">
-            <button type="button" class="btn-ctrl" onclick="const v = document.getElementById('previewVideo'); if (v) { v.muted = false; if (v.paused) v.play(); else v.pause(); }">
-              ⏯ ចាក់
+            <button type="button" class="btn-ctrl" id="btn-ctrl-play" onclick="playVideo()" title="ចាក់វីដេអូ" style="background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #34d399;">
+              ▶️ ចាក់
             </button>
-            <button type="button" class="btn-ctrl" onclick="previewVideo.currentTime = 0">
+            <button type="button" class="btn-ctrl" id="btn-ctrl-pause" onclick="pauseVideo()" title="ផ្អាកវីដេអូ" style="background: rgba(245, 158, 11, 0.2); border-color: #f59e0b; color: #fbbf24;">
+              ⏸️ ផ្អាក
+            </button>
+            <button type="button" class="btn-ctrl" id="btn-ctrl-stop" onclick="stopVideo()" title="បញ្ឈប់វីដេអូ" style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #f87171;">
+              ⏹️ ឈប់
+            </button>
+            <button type="button" class="btn-ctrl" onclick="resetVideo()" title="ទៅដើមវីដេអូ">
               ⏮ ដើម
             </button>
             <button type="button" class="btn-ctrl" onclick="document.getElementById('videoInput').click()" style="color: #00f2fe; border-color: rgba(0, 242, 254, 0.4);">
@@ -834,31 +1001,31 @@
     <div class="studio-controls-col tools-scroll-container settings-body" id="tools-scroll-container">
       <!-- ⚡ RESTORE ALL TABS: TEXT, BLUR, SPONSOR, MARQUEE, សំឡេង, LOGO, MEDIA -->
       <nav class="studio-tabs-nav" id="studio-tabs-nav">
-        <button type="button" class="tab-nav-btn active" data-tab="text" onclick="switchStudioTab('text')">
+        <button type="button" class="tab-btn tab-nav-btn active" data-tab="text" onclick="switchStudioTab('text')">
           📝 Text
         </button>
-        <button type="button" class="tab-nav-btn" data-tab="blur" onclick="switchStudioTab('blur')">
+        <button type="button" class="tab-btn tab-nav-btn" data-tab="blur" onclick="switchStudioTab('blur')">
           🌫️ ព្រាល Blur
         </button>
-        <button type="button" class="tab-nav-btn" data-tab="sponsor" onclick="switchStudioTab('sponsor')">
+        <button type="button" class="tab-btn tab-nav-btn" data-tab="sponsor" onclick="switchStudioTab('sponsor')">
           🤝 Sponsor
         </button>
-        <button type="button" class="tab-nav-btn" data-tab="marquee" id="tab-nav-marquee" onclick="switchStudioTab('marquee')">
+        <button type="button" class="tab-btn tab-nav-btn" data-tab="marquee" id="tab-nav-marquee" onclick="switchStudioTab('marquee')">
           🎬 Marquee
         </button>
-        <button type="button" class="tab-nav-btn" data-tab="voice" onclick="switchStudioTab('voice')">
+        <button type="button" class="tab-btn tab-nav-btn" data-tab="voice" onclick="switchStudioTab('voice')">
           🎙️ សំឡេង
         </button>
-        <button type="button" class="tab-nav-btn" data-tab="logo" onclick="switchStudioTab('logo')">
+        <button type="button" class="tab-btn tab-nav-btn" data-tab="logo" onclick="switchStudioTab('logo')">
           🖼️ Logo
         </button>
-        <button type="button" class="tab-nav-btn" data-tab="media" onclick="switchStudioTab('media')">
+        <button type="button" class="tab-btn tab-nav-btn" data-tab="media" onclick="switchStudioTab('media')">
           📂 Media
         </button>
       </nav>
 
       <!-- ── TAB 1: TEXT OVERLAY (DUAL-TONE) ─────────────────── -->
-      <div class="tab-panel-card active" id="tab-panel-text">
+      <div class="tab-panel-card active text-container" id="tab-panel-text">
         <div class="panel-section-title">
           <span>📝 ដាក់អក្សរ ២ ពណ៌ (Dual-Tone Text Overlay)</span>
         </div>
@@ -1009,7 +1176,7 @@
       </div>
 
       <!-- ── TAB 2: LOGO OVERLAY ──────────────────────────────── -->
-      <div class="tab-panel-card" id="tab-panel-logo">
+      <div class="tab-panel-card logo-container" id="tab-panel-logo">
         <div class="panel-section-title">
           <span>🖼️ ដាក់ Logo លើវីដេអូ (Logo Overlay)</span>
         </div>
@@ -1067,7 +1234,7 @@
       </div>
 
       <!-- ── TAB: BLUR MASK ─────────────────────────────── -->
-      <div class="tab-panel-card" id="tab-panel-blur">
+      <div class="tab-panel-card blur-container" id="tab-panel-blur">
         <div class="panel-section-title">
           <span>🌫️ ផ្ទាំងព្រិលបាំង Watermark / Logo ចាស់</span>
         </div>
@@ -1095,10 +1262,10 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
             <div class="form-row">
               <div class="form-label">
-                <span>ទទឹង (W)</span>
-                <span class="form-label-val" id="blur-w-val">140px</span>
+                <span>ទទឹង (W) [Max 100%]</span>
+                <span class="form-label-val" id="blur-w-val">130px</span>
               </div>
-              <input type="range" min="20" max="360" step="2" value="140" class="cyber-slider" id="blurWidthSlider" oninput="updateBlurBox()">
+              <input type="range" min="20" max="240" step="2" value="130" class="cyber-slider" id="blurWidthSlider" oninput="updateBlurBox()">
             </div>
             <div class="form-row">
               <div class="form-label">
@@ -1164,7 +1331,7 @@
       </div>
 
       <!-- ── TAB: CUSTOM SPONSOR (DYNAMIC ANIMATED) ────────── -->
-      <div class="tab-panel-card" id="tab-panel-sponsor">
+      <div class="tab-panel-card sponsor-container" id="tab-panel-sponsor">
         <div class="panel-section-title">
           <span>🤝 ផ្ទាំងផ្សាយ Sponsor (ចលនា Dynamic Pop-up)</span>
         </div>
@@ -1202,12 +1369,12 @@
 
         <div class="form-row" style="margin-top: 4px;">
           <label class="form-label">ជួរលើ (Top Line) — អត្ថបទ Sponsor</label>
-          <input type="text" id="sponsor-top-input" class="cyber-input" value="📢 ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor" placeholder="📢 ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor" oninput="updateSponsorContent()">
+          <input type="text" id="sponsor-top-input" class="cyber-input" value="✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor" placeholder="✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor" oninput="updateSponsorContent()">
         </div>
 
         <div class="form-row">
           <label class="form-label">ជួរក្រោម (Bottom Line) — លេខទាក់ទង ឬ Telegram</label>
-          <input type="text" id="sponsor-bottom-input" class="cyber-input" value="📱 088 9 111 400 | Telegram" placeholder="លេខទូរសព្ទ / Telegram..." oninput="updateSponsorContent()">
+          <input type="text" id="sponsor-bottom-input" class="cyber-input" value="📞 088 9 111 400 | Telegram" placeholder="📞 088 9 111 400 | Telegram" oninput="updateSponsorContent()">
         </div>
 
         <!-- Sponsor Slider Box -->
@@ -1219,25 +1386,44 @@
               <span>ទំហំអក្សរ Sponsor (Font Size)</span>
               <span class="form-label-val" id="sponsor-size-val">11px</span>
             </div>
-            <input type="range" min="9" max="18" step="1" value="11" class="cyber-slider" id="sponsor-size-slider" oninput="document.getElementById('sponsor-size-val').innerText = this.value + 'px'; updateSponsorContent();">
+            <input type="range" min="9" max="16" step="1" value="11" class="cyber-slider" id="sponsor-size-slider" oninput="document.getElementById('sponsor-size-val').innerText = this.value + 'px'; updateSponsorContent();">
           </div>
 
-          <div class="form-row">
-            <div class="form-label">
-              <span>ទីតាំង Y លើ-ក្រោម (Position Y)</span>
-              <span class="form-label-val" id="sponsor-y-val">88%</span>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <div class="form-row">
+              <div class="form-label">
+                <span>ឆ្វេង-ស្ដាំ (X)</span>
+                <span class="form-label-val" id="sponsor-x-val">50%</span>
+              </div>
+              <input type="range" min="15" max="85" step="1" value="50" class="cyber-slider" id="sponsor-x-slider" oninput="document.getElementById('sponsor-x-val').innerText = this.value + '%'; updateSponsorContent();">
             </div>
-            <input type="range" min="5" max="92" step="1" value="88" class="cyber-slider" id="sponsor-y-slider" oninput="document.getElementById('sponsor-y-val').innerText = this.value + '%'; updateSponsorContent();">
+
+            <div class="form-row">
+              <div class="form-label">
+                <span>លើ-ក្រោម (Y)</span>
+                <span class="form-label-val" id="sponsor-y-val">88%</span>
+              </div>
+              <input type="range" min="5" max="92" step="1" value="88" class="cyber-slider" id="sponsor-y-slider" oninput="document.getElementById('sponsor-y-val').innerText = this.value + '%'; updateSponsorContent();">
+            </div>
           </div>
 
           <div class="form-row" style="margin-top: 4px;">
             <label class="form-label">ទីតាំងលឿន (Preset Positions)</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <button type="button" id="sponsor-pos-bottom" class="btn-ctrl active" style="justify-content: center; font-size: 0.75rem; height: 36px;" onclick="setSponsorPosition('bottom')">
-                ⬇️ ខាងក្រោម (Bottom)
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;">
+              <button type="button" id="sponsor-pos-top" class="btn-ctrl" style="justify-content: center; font-size: 0.65rem; height: 32px;" onclick="setSponsorPosition('top')">
+                ⬆️ លើ
               </button>
-              <button type="button" id="sponsor-pos-top" class="btn-ctrl" style="justify-content: center; font-size: 0.75rem; height: 36px;" onclick="setSponsorPosition('top')">
-                ⬆️ ខាងលើ (Top)
+              <button type="button" id="sponsor-pos-center" class="btn-ctrl" style="justify-content: center; font-size: 0.65rem; height: 32px;" onclick="setSponsorPosition('center')">
+                🎯 កណ្តាល
+              </button>
+              <button type="button" id="sponsor-pos-bottom" class="btn-ctrl active" style="justify-content: center; font-size: 0.65rem; height: 32px;" onclick="setSponsorPosition('bottom')">
+                ⬇️ ក្រោម
+              </button>
+              <button type="button" id="sponsor-pos-left" class="btn-ctrl" style="justify-content: center; font-size: 0.65rem; height: 32px;" onclick="setSponsorPosition('left')">
+                ⬅️ ឆ្វេង
+              </button>
+              <button type="button" id="sponsor-pos-right" class="btn-ctrl" style="justify-content: center; font-size: 0.65rem; height: 32px;" onclick="setSponsorPosition('right')">
+                ➡️ ស្ដាំ
               </button>
             </div>
           </div>
@@ -1260,7 +1446,7 @@
       </div>
 
       <!-- ── TAB 4: ANIMATED VERTICAL MARQUEE ─────────────────── -->
-      <div class="tab-panel-card" id="tab-panel-marquee">
+      <div class="tab-panel-card marquee-container" id="tab-panel-marquee">
         <div class="panel-section-title">
           <span>🎬 អក្សររត់លើវីដេអូ (Marquee Text Overlay)</span>
         </div>
@@ -1341,17 +1527,46 @@
         </div>
       </div>
 
-      <!-- ── TAB 5: KHMER NEURAL VOICE (TTS) ─────────────────── -->
-      <div class="tab-panel-card" id="tab-panel-voice">
+      <!-- ── TAB 5: KHMER NEURAL VOICE & CLONING (TTS) ─────────────────── -->
+      <div class="tab-panel-card voice-container" id="tab-panel-voice">
         <div class="panel-section-title">
-          <span>🎙️ សំឡេងខ្មែរ AI (Neural TTS)</span>
+          <span>🎙️ សំឡេងខ្មែរ AI &amp; Clone Voice (RVC / Neural Dub)</span>
         </div>
 
         <div class="form-row">
-          <select id="voice-select" class="cyber-input" style="height: 28px;" onchange="state.voice = this.value">
-            <option value="female" selected>កញ្ញា ស្រីមុំ (Female - Sreymom)</option>
-            <option value="male">លោក ពិសិដ្ឋ (Male - Piseth)</option>
+          <label class="form-label" style="display: flex; justify-content: space-between;">
+            <span>ជម្រើសសំឡេងតួអង្គ (Character Voice)</span>
+            <span style="color: var(--neon-cyan-bright); font-size: 0.65rem;">Auto Role Casting ✓</span>
+          </label>
+          <select id="voice-select" class="cyber-input" style="height: 32px; font-weight: 700;" onchange="onVoiceSelectChange(this.value)">
+            <option value="auto" selected>🎭 ស្វ័យប្រវត្តិតាមតួអង្គ (Auto Multi-Character: ប្រុស/ស្រី/ក្មេង/ចាស់)</option>
+            <option value="female">👩 កញ្ញា ស្រីមុំ (Female Lead - Sreymom)</option>
+            <option value="male">👨 លោក ពិសិដ្ឋ (Male Lead - Piseth)</option>
+            <option value="child">👶 សំឡេងកុមារ (Child Character Voice)</option>
+            <option value="elder">👴 សំឡេងមនុស្សចាស់ (Elder Character Voice)</option>
+            <option value="custom">🎙️ សំឡេងក្លូន Custom Cloned Voice</option>
           </select>
+        </div>
+
+        <!-- Custom Cloned Voice Upload & Select Section -->
+        <div id="custom-voice-section" style="background: rgba(0, 240, 255, 0.05); border: 1px dashed var(--neon-cyan-bright); border-radius: 8px; padding: 6px 8px; margin-bottom: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-size: 0.70rem; font-weight: 800; color: #38bdf8;">📁 File សំឡេងក្លូន (Custom Clone Audio)</span>
+            <button type="button" class="btn-ctrl" onclick="document.getElementById('custom-voice-file-input').click()" style="padding: 2px 8px; height: 24px; font-size: 0.62rem; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff;">
+              ➕ Upload សំឡេងក្លូន
+            </button>
+            <input type="file" id="custom-voice-file-input" accept="audio/*,.wav,.mp3" style="display: none;" onchange="handleCustomVoiceUpload(this)">
+          </div>
+          <select id="custom-voice-file-select" class="cyber-input" style="height: 26px; font-size: 0.68rem; margin-bottom: 4px;" onchange="state.customVoiceId = this.value">
+            <option value="male_ref.wav">🎙️ male_ref.wav (Clone Model - Male Voice)</option>
+            <option value="female_ref.wav">🎙️ female_ref.wav (Clone Model - Female Voice)</option>
+          </select>
+          <div style="display: flex; gap: 4px;">
+            <input type="text" id="custom-voice-url-input" class="cyber-input" placeholder="🔗 Link YouTube / TikTok សំឡេង..." style="height: 24px; font-size: 0.64rem;">
+            <button type="button" class="btn-ctrl" onclick="downloadVoiceFromUrl()" style="padding: 2px 8px; height: 24px; font-size: 0.62rem; background: linear-gradient(135deg, #10b981, #059669); color: #fff; white-space: nowrap;">
+              ⬇️ ទាញពី Link
+            </button>
+          </div>
         </div>
 
         <!-- Speed & Ducking (2 Columns) -->
@@ -1381,7 +1596,7 @@
       </div>
 
       <!-- ── TAB 6: MEDIA & SUBTITLES ─────────────────────────── -->
-      <div class="tab-panel-card" id="tab-panel-media">
+      <div class="tab-panel-card media-container" id="tab-panel-media">
         <div class="panel-section-title">
           <span>📂 ឯកសារ &amp; Subtitle (Media)</span>
         </div>
@@ -1414,13 +1629,13 @@
 
         <div class="form-row">
           <label class="form-label">អត្ថបទរឿងភាគចិន</label>
-          <input type="text" id="translate-input-text" class="cyber-input" value="皇上驾到，万岁万万岁！微臣参见陛下。">
+          <input type="text" id="translate-input-text" class="cyber-input" value="你到底想怎么样？我已经把一切都告诉你了！">
         </div>
 
         <div class="form-row">
           <label class="form-label">លទ្ធផលបកប្រែជាភាសាខ្មែរ</label>
           <div id="translate-result-text" style="background: var(--bg-input); padding: 8px; border-radius: 6px; border: 1px solid var(--border-cyber); min-height: 36px; font-weight: 700; color: var(--neon-cyan-bright); font-size: 0.78rem;">
-            ព្រះអង្គយាងមកដល់ហើយ សូមទ្រង់ព្រះចម្រើន! ទូលបង្គំសូមក្រាបថ្វាយបង្គំព្រះករុណា។
+            តើឯងចង់បានយ៉ាងម៉េចទៀត? ខ្ញុំបានប្រាប់ឯងគ្រប់រឿងអស់ហើយ!
           </div>
         </div>
 

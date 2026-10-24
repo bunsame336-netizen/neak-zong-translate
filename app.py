@@ -14,8 +14,10 @@ import sys
 import time
 import json
 import uuid
+import re
 import threading
 import subprocess
+import shutil
 from pathlib import Path
 from flask import Flask, render_template, request, jsonify, send_from_directory, Response
 
@@ -36,7 +38,7 @@ EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(BASE_DIR))
 
 from core.translator import translate_single_query, translate_srt, parse_srt, format_srt
-from core.tts_engine import synthesize_khmer_voice, apply_audio_ducking, generate_synced_cues_voiceover
+from core.tts_engine import synthesize_khmer_voice, apply_audio_ducking, generate_synced_cues_voiceover, get_available_custom_voices
 from core.audio_separator import separate_vocals_and_bgm
 from core.video_processor import extract_audio_from_video, render_final_video, find_ffmpeg, get_video_duration, extract_video_thumbnail
 from core.asr_engine import ChineseSpeechRecognizer
@@ -70,11 +72,20 @@ if ENABLE_TELEGRAM_BOT:
     except Exception as _e_bot:
         print(f"Warning: Failed to start Telegram Bot service: {_e_bot}", flush=True)
 
+@app.before_request
+def handle_cors_preflight():
+    if request.method == 'OPTIONS':
+        res = Response()
+        res.headers['Access-Control-Allow-Origin'] = '*'
+        res.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
+        res.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Requested-With'
+        return res, 200
+
 @app.after_request
 def add_cors_headers(response):
     response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+    response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Requested-With'
     return response
 
 def require_active_license():
@@ -293,22 +304,52 @@ def service_worker():
     resp.headers['Cache-Control'] = 'no-cache'
     return resp
 
-@app.route('/exports/<path:filename>')
+@app.route('/exports/<path:filename>', methods=['GET', 'HEAD', 'OPTIONS'])
 def download_export(filename):
+    if request.method == 'OPTIONS':
+        resp = Response('', status=200)
+        resp.headers['Access-Control-Allow-Origin'] = '*'
+        resp.headers['Access-Control-Allow-Methods'] = 'GET, HEAD, OPTIONS'
+        resp.headers['Access-Control-Allow-Headers'] = '*'
+        return resp
+
     as_att = request.args.get('download', '0') == '1'
     target = EXPORTS_DIR / filename
+    actual_file = None
+
     if target.exists() and target.stat().st_size > 0:
-        return send_from_directory(EXPORTS_DIR, filename, as_attachment=as_att, conditional=True)
-    mp4s = sorted(EXPORTS_DIR.glob('*.mp4'), key=lambda p: p.stat().st_mtime, reverse=True)
-    if mp4s:
-        return send_from_directory(EXPORTS_DIR, mp4s[0].name, as_attachment=as_att, conditional=True)
-    static_dubbed = BASE_DIR / 'static' / 'NeakZong_Dubbed.mp4'
-    if static_dubbed.exists() and static_dubbed.stat().st_size > 0:
-        return send_from_directory(BASE_DIR / 'static', 'NeakZong_Dubbed.mp4', as_attachment=as_att, conditional=True)
-    up_mp4s = sorted(UPLOADS_DIR.glob('*.mp4'), key=lambda p: p.stat().st_mtime, reverse=True)
-    if up_mp4s:
-        return send_from_directory(UPLOADS_DIR, up_mp4s[0].name, as_attachment=as_att, conditional=True)
-    return send_from_directory(EXPORTS_DIR, filename, as_attachment=as_att, conditional=True)
+        actual_file = target
+    else:
+        # Search for requested file stem or newest exported mp4
+        stem = Path(filename).stem
+        candidates = list(EXPORTS_DIR.glob(f"*{stem}*.mp4"))
+        if not candidates:
+            candidates = sorted(EXPORTS_DIR.glob('*.mp4'), key=lambda p: p.stat().st_mtime, reverse=True)
+        if candidates and candidates[0].stat().st_size > 0:
+            actual_file = candidates[0]
+        else:
+            static_dubbed = BASE_DIR / 'static' / 'NeakZong_Dubbed.mp4'
+            if static_dubbed.exists() and static_dubbed.stat().st_size > 0:
+                actual_file = static_dubbed
+
+    if not actual_file or not actual_file.exists():
+        return jsonify({'error': 'Video file not ready'}), 404
+
+    ext = actual_file.suffix.lower()
+    mimetype = 'video/mp4' if ext == '.mp4' else ('audio/mpeg' if ext == '.mp3' else None)
+    
+    resp = send_from_directory(
+        str(actual_file.parent),
+        actual_file.name,
+        mimetype=mimetype,
+        as_attachment=as_att,
+        conditional=True
+    )
+    resp.headers['Access-Control-Allow-Origin'] = '*'
+    resp.headers['Access-Control-Allow-Methods'] = 'GET, HEAD, OPTIONS'
+    resp.headers['Access-Control-Allow-Headers'] = '*'
+    resp.headers['Accept-Ranges'] = 'bytes'
+    return resp
 
 # ══════════════════════════════════════════════════════════════
 # 🟡 4. REST APIS (Upload, Media, Translation, Voice, Render)
@@ -366,7 +407,7 @@ def generate_fast_h264_preview(src_video: str, out_preview: str, max_duration: i
             except Exception: pass
         return False
 
-@app.route('/api/upload', methods=['POST'])
+@app.route('/api/upload', methods=['POST', 'OPTIONS'])
 def api_upload():
     """Uploads a video or subtitle file from phone/PC and auto-extracts video thumbnail."""
     if 'file' not in request.files:
@@ -418,6 +459,99 @@ def api_upload():
         'size': os.path.getsize(dest_path),
         'is_video': is_video,
         'is_srt': is_srt
+    })
+
+@app.route('/api/upload-chunk', methods=['POST', 'OPTIONS'])
+def api_upload_chunk():
+    """Accepts chunked video uploads with zero timeouts on mobile/Render.
+    Params: file, upload_id, chunk_index, total_chunks, filename
+    """
+    if request.method == 'OPTIONS':
+        return '', 200
+
+    if 'file' not in request.files:
+        return jsonify({'error': 'No chunk file uploaded'}), 400
+
+    chunk_file = request.files['file']
+    raw_upload_id = request.form.get('upload_id', '')
+    upload_id = re.sub(r'[^a-zA-Z0-9]', '', str(raw_upload_id))
+    if not upload_id:
+        upload_id = str(uuid.uuid4())[:12]
+
+    try:
+        chunk_index = int(request.form.get('chunk_index', 0))
+        total_chunks = int(request.form.get('total_chunks', 1))
+    except ValueError:
+        return jsonify({'error': 'Invalid chunk indices'}), 400
+
+    orig_filename = request.form.get('filename', 'video.mp4')
+    ext = Path(orig_filename).suffix.lower()
+
+    chunk_dir = UPLOADS_DIR / f"chunks_{upload_id}"
+    chunk_dir.mkdir(parents=True, exist_ok=True)
+    chunk_path = chunk_dir / f"chunk_{chunk_index:05d}.part"
+    chunk_file.save(str(chunk_path))
+
+    # If all chunks arrived, assemble them
+    if chunk_index == total_chunks - 1:
+        safe_name = f"upload_{upload_id}{ext}"
+        dest_path = UPLOADS_DIR / safe_name
+        with open(dest_path, 'wb') as outfile:
+            for c_idx in range(total_chunks):
+                c_part = chunk_dir / f"chunk_{c_idx:05d}.part"
+                if c_part.exists():
+                    with open(c_part, 'rb') as infile:
+                        shutil.copyfileobj(infile, outfile)
+                else:
+                    return jsonify({'error': f'Missing chunk {c_idx}', 'missing_chunk': c_idx}), 400
+
+        try:
+            shutil.rmtree(str(chunk_dir), ignore_errors=True)
+        except Exception:
+            pass
+
+        is_video = ext in ['.mp4', '.mov', '.mkv', '.webm', '.avi', '.flv', '.ts', '.3gp', '.m4v']
+        is_srt = ext in ['.srt', '.vtt', '.txt']
+        thumbnail_url = None
+        preview_url = None
+        if is_video:
+            thumb_name = f"thumb_{upload_id}.jpg"
+            thumb_path = UPLOADS_DIR / thumb_name
+            try:
+                if extract_video_thumbnail(str(dest_path), str(thumb_path)):
+                    thumbnail_url = f"/api/files/{thumb_name}"
+            except Exception as e:
+                print(f"[UploadChunk] Thumbnail generation failed: {e}", flush=True)
+
+            preview_name = f"preview_{upload_id}.mp4"
+            preview_path = UPLOADS_DIR / preview_name
+            preview_url = f"/api/preview/{safe_name}"
+            threading.Thread(
+                target=generate_fast_h264_preview,
+                args=(str(dest_path), str(preview_path)),
+                daemon=True
+            ).start()
+
+        return jsonify({
+            'status': 'ok',
+            'complete': True,
+            'filename': safe_name,
+            'original_name': orig_filename,
+            'filepath': str(dest_path),
+            'file_url': f"/api/files/{safe_name}",
+            'thumbnail_url': thumbnail_url or f"/api/thumbnail/{safe_name}",
+            'preview_url': preview_url or f"/api/preview/{safe_name}",
+            'size': os.path.getsize(dest_path),
+            'is_video': is_video,
+            'is_srt': is_srt
+        })
+
+    return jsonify({
+        'status': 'ok',
+        'complete': False,
+        'chunk_index': chunk_index,
+        'total_chunks': total_chunks,
+        'upload_id': upload_id
     })
 
 @app.route('/api/preview/<filename>')
@@ -590,6 +724,87 @@ def api_tts():
     else:
         return jsonify({'error': 'Failed to synthesize Khmer speech'}), 500
 
+@app.route('/api/custom-voices', methods=['GET', 'POST', 'OPTIONS'])
+def api_custom_voices():
+    """Lists available custom cloned voices or accepts uploads of new clone voice reference audio."""
+    if request.method == 'OPTIONS':
+        return '', 200
+
+    target_dir = BASE_DIR / 'custom_voices'
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    if request.method == 'POST':
+        # 1. Support URL download (YouTube / TikTok / direct link via yt-dlp)
+        if request.is_json:
+            req_data = request.get_json() or {}
+            media_url = (req_data.get('url') or '').strip()
+            voice_name = (req_data.get('name') or 'online_sample').strip()
+            if not media_url:
+                return jsonify({'error': 'No URL provided'}), 400
+
+            file_id = str(uuid.uuid4())[:6]
+            safe_name = f"clone_{file_id}_{re.sub(r'[^a-zA-Z0-9_.-]', '_', voice_name)}"
+            out_template = str(target_dir / f"{safe_name}.%(ext)s")
+
+            cmd = [
+                'yt-dlp',
+                '-x',
+                '--audio-format', 'mp3',
+                '--audio-quality', '0',
+                '--max-filesize', '50M',
+                '-o', out_template,
+                media_url
+            ]
+            try:
+                subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                downloaded = list(target_dir.glob(f"{safe_name}.*"))
+                if downloaded:
+                    f_down = downloaded[0]
+                    return jsonify({
+                        'status': 'ok',
+                        'message': 'ទាញយកសំឡេងពី Link (YouTube/TikTok) ជោគជ័យ!',
+                        'voice': {
+                            'id': f_down.stem,
+                            'name': f_down.name,
+                            'path': str(f_down.resolve()),
+                            'size': f_down.stat().st_size
+                        }
+                    })
+                else:
+                    return jsonify({'error': 'មិនអាចទាញយកសំឡេងពី Link បានឡើយ'}), 500
+            except Exception as e:
+                return jsonify({'error': f'Download error: {str(e)}'}), 500
+
+        # 2. Support direct file upload
+        if 'file' not in request.files:
+            return jsonify({'error': 'No audio file uploaded'}), 400
+        f = request.files['file']
+        if f.filename == '':
+            return jsonify({'error': 'Empty filename'}), 400
+        ext = Path(f.filename).suffix.lower()
+        if ext not in ['.wav', '.mp3', '.ogg', '.m4a']:
+            return jsonify({'error': 'Only WAV or MP3 audio files supported'}), 400
+        file_id = str(uuid.uuid4())[:6]
+        safe_name = f"clone_{file_id}_{re.sub(r'[^a-zA-Z0-9_.-]', '', Path(f.filename).name)}"
+        dest = target_dir / safe_name
+        f.save(str(dest))
+        return jsonify({
+            'status': 'ok',
+            'message': 'Upload Custom Voice ជោគជ័យ!',
+            'voice': {
+                'id': dest.stem,
+                'name': dest.name,
+                'path': str(dest.resolve()),
+                'size': dest.stat().st_size
+            }
+        })
+
+    voices = get_available_custom_voices()
+    return jsonify({
+        'status': 'ok',
+        'voices': voices
+    })
+
 @app.route('/api/duck-audio', methods=['POST'])
 def api_duck_audio():
     """Applies sidechain audio ducking between original audio and voiceover."""
@@ -736,9 +951,14 @@ def api_auto_process():
             # 1. Separate: Extract & Separate Audio (0% -> 20%)
             PROCESSING_JOBS[job_id]['stage'] = 'separate'
             PROCESSING_JOBS[job_id]['progress'] = 15
-            PROCESSING_JOBS[job_id]['step'] = '1. បំបែកសំឡេង (Separating Vocal & BGM)...'
+            PROCESSING_JOBS[job_id]['step'] = '1. បំបែកសំឡេង (Clean Vocal Cut & BGM Isolation)...'
             bg_audio = EXPORTS_DIR / f"bg_{job_id}.mp3"
+            clean_bgm = EXPORTS_DIR / f"bg_clean_{job_id}.mp3"
             extract_audio_from_video(str(video_path), str(bg_audio))
+            try:
+                separate_vocals_and_bgm(str(bg_audio), str(clean_bgm), ffmpeg_bin=find_ffmpeg())
+            except Exception as e_sep:
+                print(f"[Vocal Cut Warning] {e_sep}", flush=True)
 
             # 2. Transcript: Chinese ASR (20% -> 35%)
             PROCESSING_JOBS[job_id]['stage'] = 'transcript'
@@ -750,14 +970,14 @@ def api_auto_process():
                 t_srt, active_cues = translate_srt(srt_content)
                 cues = active_cues
             else:
-                cues = get_asr_engine().transcribe_to_cues(str(video_path), language="zh", timeout_sec=18.0)
+                cues = get_asr_engine().transcribe_to_cues(str(video_path), language="zh", timeout_sec=120.0)
 
             # 3. Gender Detection (35% -> 50%)
             PROCESSING_JOBS[job_id]['stage'] = 'gender'
             PROCESSING_JOBS[job_id]['progress'] = 42
             PROCESSING_JOBS[job_id]['step'] = '3. វិភាគភេទតួអង្គ (Gender Detection Male/Female Clone)...'
-            # Determine appropriate vocal clone profile (auto detects or defaults to selected voice)
-            vocal_gender = voice if voice in ['male', 'female'] else 'female'
+            # Determine appropriate vocal clone profile (auto detects multi-character or uses selected voice)
+            vocal_gender = voice if str(voice).lower() in ['male', 'female', 'child', 'elder', 'custom', 'auto'] else 'auto'
 
             # 4. Translate Chinese -> Khmer (50% -> 68%)
             PROCESSING_JOBS[job_id]['stage'] = 'translate'
@@ -794,14 +1014,22 @@ def api_auto_process():
                     print(f"[Voice Sync Warning] {e_sync}, fallback to continuous", flush=True)
 
             if not synced_ok or not tts_audio.exists() or tts_audio.stat().st_size < 500:
-                synthesize_khmer_voice(khmer_text, str(tts_audio), voice_type=vocal_gender, speed=speed)
+                synthesize_khmer_voice(khmer_text or "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរដោយ នាគហោះ បកប្រែ AI", str(tts_audio), voice_type=vocal_gender, speed=speed)
 
             # Ensure tts_audio always exists and has valid Khmer speech
             if not tts_audio.exists() or tts_audio.stat().st_size < 500:
                 synthesize_khmer_voice(khmer_text or "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរដោយ នាគហោះ បកប្រែ AI", str(tts_audio), voice_type=vocal_gender, speed=speed)
 
-            # Strictly prioritize pure Khmer dubbed audio track (discards raw Chinese dialogue)
+            PROCESSING_JOBS[job_id]['progress'] = 84
+            PROCESSING_JOBS[job_id]['step'] = '5. បញ្ចូលសំឡេងខ្មែរ ជោគជ័យ ១០០% -> ចាប់ផ្ដើម Render HD...'
+
+            # Strictly prioritize pure Khmer dubbed audio track with Clean Vocal Cut (zero raw Chinese dialogue)
             audio_to_use = str(tts_audio)
+            if clean_bgm.exists() and clean_bgm.stat().st_size > 1000 and tts_audio.exists() and tts_audio.stat().st_size > 500:
+                final_mixed = EXPORTS_DIR / f"final_audio_{job_id}.mp3"
+                duck_ok = apply_audio_ducking(str(clean_bgm), str(tts_audio), str(final_mixed), duck_level=0.08)
+                if duck_ok and final_mixed.exists() and final_mixed.stat().st_size > 500:
+                    audio_to_use = str(final_mixed)
 
             # 6. Export: Render HD Video with Muxed Audio & Overlays (84% -> 100%)
             PROCESSING_JOBS[job_id]['stage'] = 'export'
@@ -829,17 +1057,36 @@ def api_auto_process():
                 PROCESSING_JOBS[job_id]['filename'] = out_filename
                 try:
                     shutil.copyfile(str(out_path), str(EXPORTS_DIR / "NeakZong_Dubbed.mp4"))
+                    shutil.copyfile(str(out_path), str(BASE_DIR / "static" / "NeakZong_Dubbed.mp4"))
                 except Exception:
                     pass
             else:
                 ff = find_ffmpeg()
                 em_cmd = [ff, '-y', '-threads', '4', '-i', str(video_path)]
                 if audio_to_use and os.path.exists(audio_to_use) and os.path.getsize(audio_to_use) > 100:
-                    em_cmd.extend(['-i', str(audio_to_use), '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-b:a', '192k'])
+                    em_cmd.extend([
+                        '-i', str(audio_to_use),
+                        '-filter_complex', '[1:a]volume=1.6,apad=pad_dur=1000[aout]',
+                        '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
+                        '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
+                        '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',
+                        '-map', '0:v:0', '-map', '[aout]', '-shortest'
+                    ])
                 elif tts_audio.exists() and tts_audio.stat().st_size > 100:
-                    em_cmd.extend(['-i', str(tts_audio), '-c:v', 'copy', '-c:a', 'aac', '-map', '0:v:0', '-map', '1:a:0', '-b:a', '192k'])
+                    em_cmd.extend([
+                        '-i', str(tts_audio),
+                        '-filter_complex', '[1:a]volume=1.6,apad=pad_dur=1000[aout]',
+                        '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
+                        '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
+                        '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',
+                        '-map', '0:v:0', '-map', '[aout]', '-shortest'
+                    ])
                 else:
-                    em_cmd.extend(['-c', 'copy'])
+                    em_cmd.extend([
+                        '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
+                        '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
+                        '-c:a', 'copy'
+                    ])
                 em_cmd.extend(['-movflags', '+faststart', str(out_path)])
                 subprocess.run(em_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
 
@@ -853,6 +1100,7 @@ def api_auto_process():
                     PROCESSING_JOBS[job_id]['filename'] = out_filename
                     try:
                         shutil.copyfile(str(out_path), str(EXPORTS_DIR / "NeakZong_Dubbed.mp4"))
+                        shutil.copyfile(str(out_path), str(BASE_DIR / "static" / "NeakZong_Dubbed.mp4"))
                     except Exception:
                         pass
                 else:

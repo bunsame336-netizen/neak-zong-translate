@@ -1,7 +1,21 @@
-// ⚡ DYNAMIC API BASE URL (Points to Render Cloud when running inside local Mobile APK)
-const API_BASE = (window.location.origin.includes('localhost') || window.location.origin.startsWith('capacitor:') || window.location.origin.startsWith('file:'))
-  ? 'https://neak-zong-translate.onrender.com'
-  : '';
+// ⚡ DYNAMIC API BASE URL (Fix for Android APK, Web & Local Server)
+const isCapacitorNative = (typeof window.Capacitor !== 'undefined' && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+  (typeof window.AndroidNative !== 'undefined') ||
+  window.location.protocol === 'file:' ||
+  window.location.protocol === 'capacitor:' ||
+  (window.location.hostname === 'localhost' && window.location.port === '') ||
+  (window.location.hostname === '127.0.0.1' && window.location.port === '');
+
+const DEFAULT_CLOUD_API = 'https://neak-zong-translate.onrender.com';
+const storedApiServer = (typeof localStorage !== 'undefined') ? (localStorage.getItem('neak_zong_api_server') || localStorage.getItem('cloud_server_url')) : null;
+
+let API_BASE = isCapacitorNative
+  ? (storedApiServer || DEFAULT_CLOUD_API)
+  : (window.location.port !== '' ? '' : (storedApiServer || DEFAULT_CLOUD_API));
+
+if (API_BASE && API_BASE.endsWith('/')) {
+  API_BASE = API_BASE.slice(0, -1);
+}
 
 /**
  * «នាគហ្សង បកប្រែ» (Neak Zong Translate AI)
@@ -52,7 +66,7 @@ const state = {
     path: null
   },
 
-  // Dual-Tone Text Overlay
+  // Dual-Tone Text Overlay - Default: OFF (Item 1)
   textOverlay: {
     enabled: false,
     font: "'Moul', serif",
@@ -60,7 +74,7 @@ const state = {
     x: 15,
     y: 30,
     transparentMode: false,
-    motion: 'none', // 'none' | 'up' | 'down'
+    motion: 'up', // Continuous upward marquee motion when turned on
     speedSec: 8.0
   },
   textPart1: {
@@ -93,12 +107,13 @@ const state = {
     glowColor: '#c084fc'
   },
 
-  // Sponsor Overlay (2 Short Lines: Top Ad + Bottom Contact)
+  // Sponsor Overlay (Gold Ribbon & Badge) - Default: OFF (Item 2)
   sponsor: {
     enabled: false,
-    topLine: '📢 ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor',
-    bottomLine: '📱 088 9 111 400 | Telegram',
+    topLine: '✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor',
+    bottomLine: '📞 088 9 111 400 | Telegram',
     position: 'bottom',
+    xPercent: 50,
     yPercent: 88,
     color: '#f59e0b',
     fontSize: 11,
@@ -132,25 +147,136 @@ const sponsorElement = document.getElementById('sponsor-overlay-element');
 const sponsorTopTag = document.getElementById('sponsor-top-tag') || document.getElementById('sponsor-brand-tag');
 const sponsorBottomTag = document.getElementById('sponsor-bottom-tag') || document.getElementById('sponsor-contact-tag');
 
-// Tab Navigation Switching
+// Tab Navigation Switching (100% Reliable Tab Switcher on Mobile Phones)
+// Tab Navigation Switching (100% Reliable Tab Switcher on Android WebView & Mobile)
 function switchStudioTab(tabId) {
+  if (!tabId) return;
+  if (typeof tabId === 'object' && tabId.target) {
+    const btn = tabId.target.closest('.tab-btn, .tab-nav-btn');
+    tabId = btn ? btn.getAttribute('data-tab') : '';
+  }
+  if (!tabId || typeof tabId !== 'string') return;
+
+  tabId = String(tabId).toLowerCase().replace('tab-panel-', '').replace('-container', '').trim();
   state.activeTab = tabId;
-  document.querySelectorAll('.tab-nav-btn').forEach(btn => {
-    const isTarget = btn.getAttribute('data-tab') === tabId;
-    btn.classList.toggle('active', isTarget);
-    // REMOVED auto-scroll: No scrollIntoView to prevent page jump
-  });
-  document.querySelectorAll('.tab-panel-card').forEach(panel => {
+
+  // 1. Highlight target tab button and unhighlight others (.tab-btn & .tab-nav-btn)
+  const allBtns = document.querySelectorAll('.tab-btn, .tab-nav-btn');
+  for (let i = 0; i < allBtns.length; i++) {
+    const btn = allBtns[i];
+    const bTab = (btn.getAttribute('data-tab') || '').toLowerCase().trim();
+    if (bTab === tabId) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  }
+
+  // 2. Hide all tab panels cleanly
+  const allPanels = document.querySelectorAll('.tab-panel-card, [id^="tab-panel-"]');
+  for (let i = 0; i < allPanels.length; i++) {
+    const panel = allPanels[i];
     panel.classList.remove('active');
-  });
-  const targetPanel = document.getElementById(`tab-panel-${tabId}`);
+    panel.style.setProperty('display', 'none', 'important');
+  }
+
+  // 3. Reveal target panel immediately (matching tab-panel-xxx, xxx-container, or class)
+  let targetPanel = document.getElementById(`tab-panel-${tabId}`);
+  if (!targetPanel && tabId === 'blur') {
+    targetPanel = document.getElementById('tab-panel-blur') || document.querySelector('.tab-panel-card.blur-container');
+  }
+  if (!targetPanel && tabId === 'sponsor') {
+    targetPanel = document.getElementById('tab-panel-sponsor') || document.querySelector('.tab-panel-card.sponsor-container');
+  }
+  if (!targetPanel && tabId === 'marquee') {
+    targetPanel = document.getElementById('tab-panel-marquee') || document.querySelector('.tab-panel-card.marquee-container');
+  }
+  if (!targetPanel) {
+    targetPanel = document.querySelector(`.tab-panel-card.${tabId}-container`)
+               || document.getElementById(`${tabId}-container`);
+  }
+
   if (targetPanel) {
     targetPanel.classList.add('active');
+    targetPanel.style.setProperty('display', 'flex', 'important');
+    const scrollContainer = document.getElementById('tools-scroll-container') || document.querySelector('.studio-controls-col');
+    if (scrollContainer) scrollContainer.scrollTop = 0;
   }
-  if (tabId === 'blur') {
-    updateBlurBoxLimits();
+
+  // 4. Update overlay visibility safely without ReferenceErrors
+  try {
+    if (tabId === 'blur') {
+      const b = document.getElementById('blur-overlay-box');
+      if (b && state.blurMask && state.blurMask.enabled) {
+        b.classList.add('active-visible');
+        b.style.display = 'block';
+      }
+      if (typeof updateBlurBoxLimits === 'function') updateBlurBoxLimits();
+    } else if (tabId === 'sponsor') {
+      const s = document.getElementById('sponsor-overlay-element');
+      if (s && state.sponsor && state.sponsor.enabled) {
+        s.classList.add('active-visible');
+        s.style.display = 'flex';
+      }
+      if (typeof updateSponsorContent === 'function') updateSponsorContent();
+    } else if (tabId === 'text') {
+      const t = document.getElementById('text-overlay-element');
+      if (t && state.textOverlay && state.textOverlay.enabled) {
+        t.classList.add('active-visible');
+        t.style.display = 'flex';
+      }
+      if (typeof updateDualTonePreview === 'function') updateDualTonePreview();
+    }
+  } catch(e) {
+    console.warn("Tab switch overlay error:", e);
+  }
+
+  if (typeof initTouchFriendlySliders === 'function') {
+    setTimeout(initTouchFriendlySliders, 50);
   }
 }
+
+function switchTab(tabId) {
+  switchStudioTab(tabId);
+}
+window.switchTab = switchStudioTab;
+window.switchStudioTab = switchStudioTab;
+
+function initStudioTabs() {
+  const nav = document.getElementById('studio-tabs-nav');
+  if (nav && !nav._tabsBound) {
+    nav._tabsBound = true;
+    nav.addEventListener('click', function(e) {
+      const btn = e.target.closest('.tab-btn, .tab-nav-btn');
+      if (!btn) return;
+      const tabId = btn.getAttribute('data-tab');
+      if (tabId) {
+        switchStudioTab(tabId);
+      }
+    });
+  }
+
+  // Bind directly to each button for instantaneous response on mobile touch & click
+  document.querySelectorAll('.tab-btn, .tab-nav-btn').forEach(btn => {
+    if (btn._tabBtnBound) return;
+    btn._tabBtnBound = true;
+    const tabId = btn.getAttribute('data-tab');
+    if (!tabId) return;
+
+    let touchStartTime = 0;
+    btn.addEventListener('touchstart', function(e) {
+      touchStartTime = Date.now();
+      switchStudioTab(tabId);
+    }, { passive: true });
+
+    btn.addEventListener('click', function(e) {
+      if (Date.now() - touchStartTime < 400) return;
+      switchStudioTab(tabId);
+    });
+  });
+}
+// Run tab initialization immediately
+initStudioTabs();
 
 // Toast Notification
 function showToast(text, duration = 3000) {
@@ -410,6 +536,12 @@ window.onNativeVideoReady = function(streamUrl) {
   const video = document.getElementById('previewVideo') || document.getElementById('preview-video') || document.querySelector('video');
   if (!video) return;
 
+  // ⚡ CRITICAL FIX: If video is already actively playing, DO NOT reload video.src or reset to 0:00!
+  if (video.src && (video.currentTime > 0.3 || !video.paused)) {
+    console.log("Native video already active and playing smoothly at " + video.currentTime + "s — preventing 0:00 reload loop!");
+    return;
+  }
+
   const placeholder = document.getElementById('video-placeholder');
   if (placeholder) placeholder.style.display = 'none';
 
@@ -456,6 +588,51 @@ if (window._pendingNativeStreamUrl) {
   window.onNativeVideoReady(pendingUrl);
 }
 
+// ── Dedicated Video Controls (Play / Pause / Stop / Reset) ──
+function playVideo() {
+  const v = document.getElementById('previewVideo') || window.previewVideo;
+  if (!v) return;
+  const placeholder = document.getElementById('video-placeholder');
+  if (placeholder) placeholder.style.display = 'none';
+  v.style.display = 'block';
+
+  if (!v.src || v.src === '' || v.src.endsWith('/') || v.src.includes('about:blank')) {
+    if (state.lastExportUrl) {
+      playExportedVideo();
+      return;
+    }
+  }
+
+  v.muted = false;
+  v.play().catch(() => {
+    v.muted = true;
+    v.play().catch(e => console.warn("Deferred play:", e));
+  });
+}
+
+function pauseVideo() {
+  const v = document.getElementById('previewVideo') || window.previewVideo;
+  if (v) v.pause();
+}
+
+function stopVideo() {
+  const v = document.getElementById('previewVideo') || window.previewVideo;
+  if (v) {
+    v.pause();
+    v.currentTime = 0;
+    updateVideoTime();
+  }
+}
+
+function resetVideo() {
+  const v = document.getElementById('previewVideo') || window.previewVideo;
+  if (v) {
+    v.currentTime = 0;
+    updateVideoTime();
+    v.play().catch(() => {});
+  }
+}
+
 function loadVideoPreview(file) {
   const video = document.getElementById('previewVideo') || document.getElementById('preview-video') || document.querySelector('video');
   if (!video || !file) return;
@@ -472,57 +649,75 @@ function loadVideoPreview(file) {
   const placeholder = document.getElementById('video-placeholder');
   if (placeholder) placeholder.style.display = 'none';
 
-  // Pointer down: tap on video to unmute and toggle play/pause immediately
-  video.onpointerdown = function() {
-    video.muted = false;
-    if (video.paused) video.play();
+  // Keep Text Overlay strictly hidden upon video upload (Default: OFF)
+  if (!state.textOverlay.enabled) {
+    const txtEl = document.getElementById('text-overlay-element');
+    if (txtEl) {
+      txtEl.style.setProperty('display', 'none', 'important');
+      txtEl.classList.remove('active-visible', 'text-scroll-up', 'text-scroll-down');
+      txtEl.style.animation = 'none';
+    }
+    const tToggle = document.getElementById('toggle-text');
+    if (tToggle) tToggle.checked = false;
+  }
+
+  // Pointer down: tap on video to toggle play/pause immediately
+  video.onpointerdown = function(e) {
+    if (e.target === video || e.target.id === 'video-viewport') {
+      video.muted = false;
+      if (video.paused) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
   };
 
-  const isAndroidApp = (typeof window.AndroidNative !== 'undefined') ||
-                       (typeof window.Capacitor !== 'undefined') ||
-                       navigator.userAgent.includes('Android');
+  // ⚡ Zero-copy instant preview via URL.createObjectURL directly
+  let blobSuccess = false;
+  try {
+    if (state.localVideoUrl && state.localVideoUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(state.localVideoUrl);
+    }
+    const blobUrl = URL.createObjectURL(file);
+    video.src = blobUrl;
+    state.localVideoUrl = blobUrl;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.muted = false;
+    video.load();
+    video.play().then(() => {
+      console.log("Local preview playing smoothly");
+    }).catch(() => {
+      video.muted = true;
+      video.play().catch(e => console.warn("Deferred play:", e));
+    });
+    blobSuccess = true;
+  } catch (err) {
+    console.warn("Direct blob preview error, falling back:", err);
+  }
 
-  if (isAndroidApp) {
-    // ⚡ Android Native HTTP Streaming (Hardware Accelerated, No Base64)
+  const isNativeApp = (typeof window.AndroidNative !== 'undefined') ||
+                      (typeof window.Capacitor !== 'undefined' && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+  if (isNativeApp) {
+    // ⚡ Android Native APK with LocalVideoServer (background sync only)
     const streamBaseUrl = (window.AndroidNative && window.AndroidNative.getVideoUrl) ?
       window.AndroidNative.getVideoUrl() : 'http://127.0.0.1:8080/local_video.mp4';
 
-    // Also send file directly to local HTTP server endpoint as backup
     fetch('http://127.0.0.1:8080/upload_preview', {
       method: 'POST',
       body: file
     }).then(r => r.json()).then(data => {
-      if (data && data.url) {
+      if (!blobSuccess && data && data.url) {
         window.onNativeVideoReady(data.url);
-      } else {
-        window.onNativeVideoReady(streamBaseUrl);
       }
     }).catch(() => {
-      window.onNativeVideoReady(streamBaseUrl);
-    });
-  } else {
-    // ⚡ Desktop / Standard Browser: zero-copy URL.createObjectURL (Hardware Accelerated)
-    try {
-      if (state.localVideoUrl && state.localVideoUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(state.localVideoUrl);
+      if (!blobSuccess) {
+        window.onNativeVideoReady(streamBaseUrl);
       }
-      const blobUrl = URL.createObjectURL(file);
-      video.src = blobUrl;
-      state.localVideoUrl = blobUrl;
-      video.playsInline = true;
-      video.setAttribute('playsinline', '');
-      video.setAttribute('webkit-playsinline', '');
-      video.muted = false;
-      video.load();
-      video.play().then(() => {
-        console.log("Desktop preview playing");
-      }).catch(() => {
-        video.muted = true;
-        video.play().catch(e => console.warn("Desktop deferred play:", e));
-      });
-    } catch (err) {
-      console.error("Desktop preview error:", err);
-    }
+    });
   }
 
   video.onloadedmetadata = function() {
@@ -567,7 +762,13 @@ function handleVideoUpload(inputOrFile) {
   uploadFormData.append('file', file);
   state.isUploading = true;
   fetch(API_BASE + '/api/upload', { method: 'POST', body: uploadFormData })
-    .then(r => r.json())
+    .then(async r => {
+      const ct = r.headers.get('content-type') || '';
+      if (!r.ok || !ct.includes('application/json')) {
+        throw new Error(`HTTP ${r.status}`);
+      }
+      return r.json();
+    })
     .then(data => {
       state.isUploading = false;
       if (data.status === 'ok') {
@@ -578,7 +779,7 @@ function handleVideoUpload(inputOrFile) {
     })
     .catch(err => {
       state.isUploading = false;
-      console.warn('Background upload error:', err);
+      console.warn('Background upload status:', err);
     });
 }
 
@@ -594,8 +795,9 @@ async function handleSrtUpload(input) {
   reader.readAsText(file);
 }
 
+let isUserScrubbing = false;
 function updateVideoTime() {
-  const video = document.getElementById('previewVideo') || document.getElementById('preview-video') || previewVideo;
+  const video = document.getElementById('previewVideo') || document.getElementById('preview-video') || window.previewVideo;
   if (!video) return;
   const cur = Math.floor(video.currentTime || 0);
   const dur = Math.floor(video.duration || 0);
@@ -603,8 +805,18 @@ function updateVideoTime() {
   const el = document.getElementById('video-time-display');
   if (el) el.innerText = `${format(cur)} / ${format(dur)}`;
   const scrubber = document.getElementById('video-scrubber');
-  if (scrubber && dur > 0) {
+  if (scrubber && dur > 0 && !isUserScrubbing) {
     scrubber.value = ((video.currentTime || 0) / dur) * 100;
+  }
+}
+
+function onScrubVideo(val) {
+  const video = document.getElementById('previewVideo') || document.getElementById('preview-video') || window.previewVideo;
+  if (video && video.duration) {
+    isUserScrubbing = true;
+    video.currentTime = (val / 100) * video.duration;
+    updateVideoTime();
+    setTimeout(() => { isUserScrubbing = false; }, 180);
   }
 }
 
@@ -619,12 +831,7 @@ function toggleCornerMute() {
   }
 }
 
-function onScrubVideo(val) {
-  const video = document.getElementById('previewVideo') || document.getElementById('preview-video') || previewVideo;
-  if (video && video.duration) {
-    video.currentTime = (val / 100) * video.duration;
-  }
-}
+
 
 // ══════════════════════════════════════════════════════════
 // ⚡ 4. CHINESE-TO-KHMER TRANSLATION & TTS
@@ -642,7 +849,7 @@ async function triggerAiTranslation() {
     } else if (customText) {
       payload.text = customText;
     } else {
-      payload.text = '皇上驾到，万岁万万岁！微臣参见陛下。';
+      payload.text = '董事长，这是本季度的项目策划，请您过目。';
     }
 
     const res = await fetch(API_BASE + '/api/translate', {
@@ -728,9 +935,39 @@ function toggleLogoOverlay(enabled) {
 }
 
 function toggleTextOverlay(enabled) {
-  state.textOverlay.enabled = enabled;
-  textElement.classList.toggle('active-visible', enabled);
-  showToast(enabled ? '✓ បានបើកអក្សរ Dual-Tone' : 'បានបិទអក្សរ');
+  state.textOverlay.enabled = !!enabled;
+  const txtEl = document.getElementById('text-overlay-element') || textElement;
+  const toggle = document.getElementById('toggle-text');
+  if (toggle) toggle.checked = !!enabled;
+
+  if (enabled) {
+    // ⚡ Item 1 Fix: Continuous Smooth Upward Marquee Motion when turned on
+    state.textOverlay.motion = 'up';
+    if (txtEl) {
+      txtEl.style.removeProperty('top');
+      txtEl.style.removeProperty('left');
+      txtEl.style.removeProperty('bottom');
+      txtEl.style.removeProperty('right');
+      txtEl.style.setProperty('display', 'flex', 'important');
+      txtEl.classList.add('active-visible', 'text-scroll-up');
+      txtEl.classList.remove('text-scroll-down');
+      txtEl.style.setProperty('animation', `textScrollUp ${state.textOverlay.speedSec || 8.0}s linear infinite`, 'important');
+    }
+    ['none', 'up', 'down'].forEach(m => {
+      const btn = document.getElementById(`text-motion-${m}`);
+      if (btn) btn.classList.toggle('active', m === 'up');
+    });
+    applyTextMotionStyles();
+    showToast('✓ បានបើកអក្សរ Dual-Tone (រត់ឡើងលើ Live Motion)');
+  } else {
+    if (txtEl) {
+      txtEl.style.setProperty('display', 'none', 'important');
+      txtEl.classList.remove('active-visible', 'text-scroll-up', 'text-scroll-down');
+      txtEl.style.animation = 'none';
+    }
+    showToast('បានបិទអក្សរ');
+  }
+  updateDualTonePreview();
 }
 
 function setQuickTextColor(colorHex) {
@@ -801,26 +1038,44 @@ function setTextMotion(mode) {
   showToast(mode === 'none' ? 'អក្សរនៅមួយកន្លែង (Static)' : (mode === 'up' ? '⬆️ អក្សររត់ពីក្រោមឡើងលើ' : '⬇️ អក្សររត់ពីលើចុះក្រោម'));
 }
 
-
-
 function applyTextMotionStyles() {
-  const textEl = document.getElementById('text-overlay-element');
+  const textEl = document.getElementById('text-overlay-element') || textElement;
   if (!textEl) return;
   const motion = state.textOverlay.motion || 'none';
   const speed = state.textOverlay.speedSec || 8.0;
 
-  textEl.classList.remove('text-scroll-up', 'text-scroll-down');
-  textEl.style.animation = 'none';
+  textEl.style.removeProperty('top');
+  textEl.style.removeProperty('left');
+  textEl.style.removeProperty('bottom');
+  textEl.style.removeProperty('right');
+  textEl.style.setProperty('--text-speed', `${speed}s`);
 
   if (motion === 'up') {
-    textEl.style.setProperty('--text-speed', `${speed}s`);
-    void textEl.offsetHeight;
-    textEl.classList.add('text-scroll-up');
+    textEl.style.left = '0px';
+    textEl.style.right = '0px';
+    textEl.style.width = '100%';
+    textEl.style.textAlign = 'center';
+    textEl.style.setProperty('display', 'flex', 'important');
+    textEl.style.justifyContent = 'center';
+    textEl.style.alignItems = 'center';
+    textEl.classList.remove('text-scroll-down');
+    textEl.classList.add('text-scroll-up', 'active-visible');
+    textEl.style.setProperty('animation', `textScrollUp ${speed}s linear infinite`, 'important');
   } else if (motion === 'down') {
-    textEl.style.setProperty('--text-speed', `${speed}s`);
-    void textEl.offsetHeight;
-    textEl.classList.add('text-scroll-down');
+    textEl.style.left = '0px';
+    textEl.style.right = '0px';
+    textEl.style.width = '100%';
+    textEl.style.textAlign = 'center';
+    textEl.style.setProperty('display', 'flex', 'important');
+    textEl.style.justifyContent = 'center';
+    textEl.style.alignItems = 'center';
+    textEl.classList.remove('text-scroll-up');
+    textEl.classList.add('text-scroll-down', 'active-visible');
+    textEl.style.setProperty('animation', `textScrollDown ${speed}s linear infinite`, 'important');
   } else {
+    textEl.classList.remove('text-scroll-up', 'text-scroll-down');
+    textEl.style.animation = 'none';
+    textEl.style.setProperty('display', state.textOverlay.enabled ? 'block' : 'none', 'important');
     updateTextPosition();
   }
 }
@@ -828,19 +1083,38 @@ function applyTextMotionStyles() {
 // ── DUAL-TONE TEXT PREVIEW ─────────────────────────────────
 function updateDualTonePreview() {
   // Read Part 1
-  state.textPart1.text = document.getElementById('text-part1-input')?.value || '';
+  state.textPart1.text = document.getElementById('text-part1-input')?.value || 'នាគហ្សង';
   state.textPart1.color = document.getElementById('text-part1-color')?.value || '#f59e0b';
-  state.textPart1.effect = document.getElementById('text-part1-effect')?.value || 'none';
+  state.textPart1.effect = document.getElementById('text-part1-effect')?.value || 'glow';
   state.textPart1.outlineColor = document.getElementById('text-part1-outline-color')?.value || '#000000';
 
   // Read Part 2
-  state.textPart2.text = document.getElementById('text-part2-input')?.value || '';
+  state.textPart2.text = document.getElementById('text-part2-input')?.value || 'បកប្រែ';
   state.textPart2.color = document.getElementById('text-part2-color')?.value || '#22d3ee';
-  state.textPart2.effect = document.getElementById('text-part2-effect')?.value || 'none';
+  state.textPart2.effect = document.getElementById('text-part2-effect')?.value || 'shadow';
   state.textPart2.outlineColor = document.getElementById('text-part2-outline-color')?.value || '#000000';
 
-  // Read font
+  // Read font & size
   state.textOverlay.font = document.getElementById('text-font-select')?.value || "'Moul', serif";
+  const sizeVal = parseInt(document.getElementById('text-size-slider')?.value || '26', 10);
+  if (sizeVal) state.textOverlay.size = sizeVal;
+
+  // Ensure text overlay element is visible if enabled
+  const txtEl = document.getElementById('text-overlay-element') || textElement;
+  if (txtEl) {
+    if (!state.textOverlay.enabled) {
+      txtEl.style.setProperty('display', 'none', 'important');
+      txtEl.classList.remove('active-visible', 'text-scroll-up', 'text-scroll-down');
+      txtEl.style.animation = 'none';
+    } else {
+      txtEl.classList.add('active-visible');
+      const motion = state.textOverlay.motion || 'up';
+      txtEl.style.setProperty('display', 'flex', 'important');
+      if (!txtEl.classList.contains('text-scroll-' + motion)) {
+        applyTextMotionStyles();
+      }
+    }
+  }
 
   // Show/hide outline rows
   const p1eff = state.textPart1.effect;
@@ -971,16 +1245,29 @@ function centerBlurBox() {
 
 // ── BLUR BOX SLIDERS (STRICT BOUNDS TO EXACT VIDEO FRAME) ──────
 function updateBlurBox() {
+  const vp = document.getElementById('video-viewport');
   const video = document.getElementById('previewVideo');
   const blurBox = document.getElementById('blur-overlay-box');
   if (!blurBox) return;
 
-  const vidW = (video && video.clientWidth > 0) ? video.clientWidth : (blurBox.parentElement ? blurBox.parentElement.clientWidth : 300);
-  const vidH = (video && video.clientHeight > 0) ? video.clientHeight : (blurBox.parentElement ? blurBox.parentElement.clientHeight : 400);
+  let vidW = 240;
+  let vidH = 400;
 
-  // Strict bounds requested:
+  if (video && video.clientWidth > 0) {
+    vidW = video.clientWidth;
+    vidH = video.clientHeight;
+  } else if (vp && vp.clientWidth > 0) {
+    vidW = vp.clientWidth;
+    vidH = vp.clientHeight;
+  } else if (blurBox.parentElement && blurBox.parentElement.clientWidth > 0) {
+    vidW = blurBox.parentElement.clientWidth;
+    vidH = blurBox.parentElement.clientHeight;
+  }
+
+  // Strict constraint: max-width 100% of video stage
   blurBox.style.maxWidth = vidW + 'px';
   blurBox.style.maxHeight = vidH + 'px';
+  blurBox.style.boxSizing = 'border-box';
 
   const wSlider = document.getElementById('blurWidthSlider') || document.getElementById('blur-w-slider');
   const hSlider = document.getElementById('blurHeightSlider') || document.getElementById('blur-h-slider');
@@ -999,31 +1286,41 @@ function updateBlurBox() {
     if (parseInt(hSlider.value) > vidH) hSlider.value = vidH;
   }
 
-  let w = parseInt(wSlider?.value || 140);
+  let w = parseInt(wSlider?.value || 130);
   let h = parseInt(hSlider?.value || 45);
 
-  w = Math.min(w, vidW);
-  h = Math.min(h, vidH);
+  w = Math.max(20, Math.min(w, vidW));
+  h = Math.max(15, Math.min(h, vidH));
+
+  let x = parseInt(xSlider?.value || 0);
+  let y = parseInt(ySlider?.value || 0);
+
+  // Clamping: x + w must NEVER exceed vidW (Strict 9:16 Video Frame Containment)
+  if (x + w > vidW) {
+    x = Math.max(0, vidW - w);
+    if (xSlider) xSlider.value = x;
+    const xAlt = document.getElementById('blur-x-slider');
+    if (xAlt) xAlt.value = x;
+  }
+  if (y + h > vidH) {
+    y = Math.max(0, vidH - h);
+    if (ySlider) ySlider.value = y;
+    const yAlt = document.getElementById('blur-y-slider');
+    if (yAlt) yAlt.value = y;
+  }
 
   if (xSlider) {
     const maxX = Math.max(0, vidW - w);
     xSlider.max = maxX;
-    if (parseInt(xSlider.value) > maxX) xSlider.value = maxX;
   }
   if (ySlider) {
     const maxY = Math.max(0, vidH - h);
     ySlider.max = maxY;
-    if (parseInt(ySlider.value) > maxY) ySlider.value = maxY;
   }
 
-  let x = parseInt(xSlider?.value || 0);
-  let y = parseInt(ySlider?.value || 0);
-  x = Math.max(0, Math.min(x, vidW - w));
-  y = Math.max(0, Math.min(y, vidH - h));
-
-  // បង្ខំទំហំប្រអប់ Blur:
-  blurBox.style.width = Math.min(w, vidW) + 'px';
-  blurBox.style.height = Math.min(h, vidH) + 'px';
+  // Apply strictly bounded dimensions:
+  blurBox.style.width = w + 'px';
+  blurBox.style.height = h + 'px';
   blurBox.style.left = x + 'px';
   blurBox.style.top = y + 'px';
 
@@ -1149,13 +1446,14 @@ function setSponsorDuration(sec) {
 
 function startSponsorCycle() {
   stopSponsorCycle();
-  if (!state.sponsor.enabled) return;
+  if (!state.sponsor || !state.sponsor.enabled) return;
 
-  const bar = document.getElementById('sponsor-banner-bar');
-  if (!bar || !sponsorElement) return;
+  const bar = document.getElementById('sponsor-banner-bar') || document.getElementById('sponsor-box');
+  const sponsorEl = document.getElementById('sponsor-overlay-element') || sponsorElement;
+  if (!bar || !sponsorEl) return;
 
-  sponsorElement.style.display = 'flex';
-  sponsorElement.classList.add('active-visible');
+  sponsorEl.style.display = 'flex';
+  sponsorEl.classList.add('active-visible');
 
   // Trigger Dynamic Unroll Open animation (Scale-X Expand & Glow)
   bar.classList.remove('sponsor-exiting');
@@ -1163,28 +1461,27 @@ function startSponsorCycle() {
 
   const durationMs = (state.sponsor.duration || 15) * 1000;
 
-  // After duration ends -> Trigger Roll-Up Close animation (Scale-X Collapse & Fade)
+  // After duration ends -> Trigger Roll-Up Close animation
   sponsorExitTimer = setTimeout(() => {
     bar.classList.remove('sponsor-entering');
     bar.classList.add('sponsor-exiting');
 
-    // Wait for roll-up animation to complete (550ms) then hide completely
     setTimeout(() => {
       if (bar.classList.contains('sponsor-exiting')) {
-        if (sponsorElement) {
-          sponsorElement.style.display = 'none';
-          sponsorElement.classList.remove('active-visible');
+        if (sponsorEl) {
+          sponsorEl.style.display = 'none';
+          sponsorEl.classList.remove('active-visible');
         }
         bar.classList.remove('sponsor-exiting');
       }
     }, 550);
 
-    // Pause 4.5s before next unroll cycle
+    // Pause 3.5s before next unroll cycle
     sponsorCycleTimer = setTimeout(() => {
-      if (state.sponsor.enabled) {
+      if (state.sponsor && state.sponsor.enabled) {
         startSponsorCycle();
       }
-    }, 4500);
+    }, 3500);
   }, durationMs);
 }
 
@@ -1197,7 +1494,7 @@ function stopSponsorCycle() {
 
 function restartSponsorCycle() {
   stopSponsorCycle();
-  if (state.sponsor.enabled) {
+  if (state.sponsor && state.sponsor.enabled) {
     startSponsorCycle();
   }
 }
@@ -1206,33 +1503,36 @@ function toggleSponsorOverlay(enabled) {
   state.sponsor.enabled = enabled;
   const toggle = document.getElementById('toggle-sponsor');
   if (toggle && toggle.checked !== enabled) toggle.checked = enabled;
-  if (sponsorElement) {
-    sponsorElement.classList.toggle('active-visible', enabled);
-    sponsorElement.style.display = enabled ? 'flex' : 'none';
+  const sponsorEl = document.getElementById('sponsor-overlay-element') || sponsorElement;
+  if (sponsorEl) {
+    sponsorEl.classList.toggle('active-visible', enabled);
+    sponsorEl.style.display = enabled ? 'flex' : 'none';
   }
   updateSponsorContent();
   if (enabled) {
     startSponsorCycle();
   } else {
     stopSponsorCycle();
-    const bar = document.getElementById('sponsor-banner-bar');
+    const bar = document.getElementById('sponsor-banner-bar') || document.getElementById('sponsor-box');
     if (bar) bar.classList.remove('sponsor-entering', 'sponsor-exiting');
   }
-  showToast(enabled ? `✓ បានបើកដំណើរការ Sponsor (${state.sponsor.duration || 15}s Pop-up & Glow)` : 'បានបិទ Sponsor');
+  showToast(enabled ? `✓ បានបើកដំណើរការ Sponsor (${state.sponsor.duration || 15}s Pop-up)` : 'បានបិទ Sponsor');
 }
 
 function updateSponsorContent() {
-  const topText = (document.getElementById('sponsor-top-input')?.value || document.getElementById('sponsor-brand-input')?.value || '📢 ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor').trim();
-  const bottomText = (document.getElementById('sponsor-bottom-input')?.value || document.getElementById('sponsor-contact-input')?.value || '📱 088 9 111 400 | Telegram').trim();
+  const topText = (document.getElementById('sponsor-top-input')?.value || document.getElementById('sponsor-brand-input')?.value || '✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor').trim();
+  const bottomText = (document.getElementById('sponsor-bottom-input')?.value || document.getElementById('sponsor-contact-input')?.value || '📞 088 9 111 400 | Telegram').trim();
   const color = document.getElementById('sponsor-color-picker')?.value || '#f59e0b';
-  const size = 11;
-  const yPercent = parseInt(document.getElementById('sponsor-y-slider')?.value || 88);
+  const size = parseInt(document.getElementById('sponsor-size-slider')?.value || '11', 10);
+  const xPercent = parseInt(document.getElementById('sponsor-x-slider')?.value || (state.sponsor.xPercent || 50), 10);
+  const yPercent = parseInt(document.getElementById('sponsor-y-slider')?.value || (state.sponsor.yPercent || 88), 10);
   const bg = document.getElementById('sponsor-bg-select')?.value || 'rgba(8, 6, 18, 0.90)';
 
   state.sponsor.topLine = topText;
   state.sponsor.bottomLine = bottomText;
   state.sponsor.color = color;
-  state.sponsor.fontSize = 11;
+  state.sponsor.fontSize = size;
+  state.sponsor.xPercent = xPercent;
   state.sponsor.yPercent = yPercent;
   state.sponsor.bgColor = bg;
 
@@ -1241,28 +1541,30 @@ function updateSponsorContent() {
 
   if (topEl) {
     topEl.innerText = topText;
-    topEl.style.color = color;
-    topEl.style.fontSize = '11px';
+    topEl.style.fontSize = `${size}px`;
   }
   if (bottomEl) {
     bottomEl.innerText = bottomText;
-    bottomEl.style.color = '#22d3ee';
-    bottomEl.style.fontSize = '11px';
+    bottomEl.style.fontSize = `${size}px`;
   }
   const bannerBar = document.getElementById('sponsor-banner-bar') || document.getElementById('sponsor-box');
   if (bannerBar) {
-    bannerBar.style.backgroundColor = bg;
-    bannerBar.style.maxWidth = '65%';
+    bannerBar.style.maxWidth = '100%';
     bannerBar.style.width = '100%';
-    bannerBar.style.fontSize = '11px';
+    bannerBar.style.boxSizing = 'border-box';
+    bannerBar.style.fontSize = `${size}px`;
   }
-  if (sponsorElement) {
-    sponsorElement.style.maxWidth = '65%';
-    sponsorElement.style.width = '65%';
-    sponsorElement.style.left = '17.5%';
-    sponsorElement.style.right = '17.5%';
-    sponsorElement.style.bottom = 'auto';
-    sponsorElement.style.top = `${yPercent}%`;
+  const sponsorEl = document.getElementById('sponsor-overlay-element') || sponsorElement;
+  if (sponsorEl) {
+    sponsorEl.style.display = state.sponsor.enabled ? 'flex' : 'none';
+    sponsorEl.style.maxWidth = '94%';
+    sponsorEl.style.width = '94%';
+    sponsorEl.style.boxSizing = 'border-box';
+    sponsorEl.style.left = `${xPercent}%`;
+    sponsorEl.style.top = `${yPercent}%`;
+    sponsorEl.style.bottom = 'auto';
+    sponsorEl.style.right = 'auto';
+    sponsorEl.style.transform = 'translate(-50%, -50%)';
   }
 }
 
@@ -1270,21 +1572,35 @@ function setSponsorPosition(pos) {
   state.sponsor.position = pos;
   document.getElementById('sponsor-pos-bottom')?.classList.toggle('active', pos === 'bottom');
   document.getElementById('sponsor-pos-top')?.classList.toggle('active', pos === 'top');
+  document.getElementById('sponsor-pos-center')?.classList.toggle('active', pos === 'center');
+  document.getElementById('sponsor-pos-left')?.classList.toggle('active', pos === 'left');
+  document.getElementById('sponsor-pos-right')?.classList.toggle('active', pos === 'right');
   const ySlider = document.getElementById('sponsor-y-slider');
   const yVal = document.getElementById('sponsor-y-val');
+  const xSlider = document.getElementById('sponsor-x-slider');
+  const xVal = document.getElementById('sponsor-x-val');
+
   if (pos === 'top') {
-    state.sponsor.yPercent = 6;
-    if (ySlider) ySlider.value = 6;
-    if (yVal) yVal.innerText = '6%';
-  } else {
+    state.sponsor.yPercent = 8;
+    state.sponsor.xPercent = 50;
+  } else if (pos === 'center') {
+    state.sponsor.yPercent = 50;
+    state.sponsor.xPercent = 50;
+  } else if (pos === 'left') {
+    state.sponsor.xPercent = 25;
+  } else if (pos === 'right') {
+    state.sponsor.xPercent = 75;
+  } else { // bottom
     state.sponsor.yPercent = 88;
-    if (ySlider) ySlider.value = 88;
-    if (yVal) yVal.innerText = '88%';
+    state.sponsor.xPercent = 50;
   }
-  if (sponsorElement) {
-    sponsorElement.style.bottom = 'auto';
-    sponsorElement.style.top = `${state.sponsor.yPercent}%`;
-  }
+
+  if (ySlider) ySlider.value = state.sponsor.yPercent;
+  if (yVal) yVal.innerText = state.sponsor.yPercent + '%';
+  if (xSlider) xSlider.value = state.sponsor.xPercent;
+  if (xVal) xVal.innerText = state.sponsor.xPercent + '%';
+
+  updateSponsorContent();
 }
 
 // ── LOGO POSITION SLIDERS ──────────────────────────────────
@@ -1480,9 +1796,13 @@ function makeDraggable(element) {
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
 
+    const vp = document.getElementById('video-viewport');
+    const video = document.getElementById('previewVideo');
     const parent = element.parentElement;
-    const maxLeft = Math.max(0, parent.clientWidth - element.offsetWidth);
-    const maxTop = Math.max(0, parent.clientHeight - element.offsetHeight);
+    const boundsW = (video && video.clientWidth > 0) ? video.clientWidth : (vp && vp.clientWidth > 0 ? vp.clientWidth : (parent ? parent.clientWidth : 240));
+    const boundsH = (video && video.clientHeight > 0) ? video.clientHeight : (vp && vp.clientHeight > 0 ? vp.clientHeight : (parent ? parent.clientHeight : 400));
+    const maxLeft = Math.max(0, boundsW - element.offsetWidth);
+    const maxTop = Math.max(0, boundsH - element.offsetHeight);
 
     const newLeft = Math.max(0, Math.min(maxLeft, initialLeft + dx));
     const newTop = Math.max(0, Math.min(maxTop, initialTop + dy));
@@ -1557,13 +1877,16 @@ function makeResizable(element) {
     const dw = e.clientX - startX;
     const dh = e.clientY - startY;
 
+    const vp = document.getElementById('video-viewport');
     const video = document.getElementById('previewVideo');
     const parent = element.parentElement;
-    const maxW = (video && video.clientWidth > 0) ? video.clientWidth : (parent ? parent.clientWidth : 300);
-    const maxH = (video && video.clientHeight > 0) ? video.clientHeight : (parent ? parent.clientHeight : 450);
+    const maxW = (video && video.clientWidth > 0) ? video.clientWidth : (vp && vp.clientWidth > 0 ? vp.clientWidth : (parent ? parent.clientWidth : 240));
+    const maxH = (video && video.clientHeight > 0) ? video.clientHeight : (vp && vp.clientHeight > 0 ? vp.clientHeight : (parent ? parent.clientHeight : 400));
 
-    const newW = Math.max(30, Math.min(maxW, startW + dw));
-    const newH = Math.max(15, Math.min(maxH, startH + dh));
+    const maxAvailW = Math.max(30, maxW - element.offsetLeft);
+    const maxAvailH = Math.max(15, maxH - element.offsetTop);
+    const newW = Math.max(30, Math.min(maxAvailW, startW + dw));
+    const newH = Math.max(15, Math.min(maxAvailH, startH + dh));
     element.style.width = `${newW}px`;
     element.style.height = `${newH}px`;
 
@@ -1684,8 +2007,102 @@ function _hexToFFmpegColor(hex) {
 }
 
 // ══════════════════════════════════════════════════════════
-// ⚡ 9. 1-CLICK AUTO PIPELINE & ULTRA-FAST CHUNKED EXPORT
+// ⚡ 9. 1-CLICK AUTO PIPELINE & ULTRA-FAST RESILIENT CHUNKED UPLOAD
 // ══════════════════════════════════════════════════════════
+async function uploadVideoWithResilience(file, onProgress) {
+  if (!file) throw new Error("No file selected");
+  // ⚡ Optimized 4.5MB chunk size: 1-min video uploads in only 2-4 chunks instead of 15!
+  const CHUNK_SIZE = 4.5 * 1024 * 1024;
+  const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+  // Pure alphanumeric ID (letters & digits ONLY) to prevent backend regex or isalnum rejection
+  const uploadId = 'up' + Date.now().toString(36) + Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 8);
+
+  if (totalChunks <= 1) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', API_BASE + '/api/upload');
+      xhr.timeout = 180000;
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable && onProgress) {
+          onProgress(Math.round((evt.loaded / evt.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (data.status === 'ok') resolve(data);
+            else reject(new Error(data.error || 'Upload error'));
+          } catch(e) { reject(new Error('Invalid response')); }
+        } else {
+          reject(new Error(`Server HTTP ${xhr.status}`));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Network error during upload'));
+      xhr.ontimeout = () => reject(new Error('Upload timed out'));
+      const fd = new FormData();
+      fd.append('file', file);
+      xhr.send(fd);
+    });
+  }
+
+  // Multi-chunk sequential upload with automatic retry
+  for (let idx = 0; idx < totalChunks; idx++) {
+    const start = idx * CHUNK_SIZE;
+    const end = Math.min(file.size, start + CHUNK_SIZE);
+    const chunkBlob = file.slice(start, end);
+
+    let success = false;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const chunkRes = await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', API_BASE + '/api/upload-chunk');
+          xhr.timeout = 90000; // 90s timeout per chunk
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                const res = JSON.parse(xhr.responseText);
+                if (res.status === 'ok') resolve(res);
+                else reject(new Error(res.error || 'Chunk error'));
+              } catch(e) { reject(new Error('Invalid JSON')); }
+            } else {
+              reject(new Error(`HTTP ${xhr.status}`));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Network connection dropped'));
+          xhr.ontimeout = () => reject(new Error('Chunk timeout'));
+
+          const fd = new FormData();
+          fd.append('file', chunkBlob, file.name);
+          fd.append('upload_id', uploadId);
+          fd.append('chunk_index', idx.toString());
+          fd.append('total_chunks', totalChunks.toString());
+          fd.append('filename', file.name);
+          xhr.send(fd);
+        });
+
+        success = true;
+        const currentPct = Math.round(((idx + 1) / totalChunks) * 100);
+        if (onProgress) onProgress(currentPct);
+
+        if (idx === totalChunks - 1) {
+          return chunkRes;
+        }
+        break;
+      } catch (err) {
+        lastErr = err;
+        const delay = Math.min(3000, 1000 * Math.pow(1.5, attempt));
+        await new Promise(r => setTimeout(r, delay));
+      }
+    }
+    if (!success) {
+      throw new Error(`Chunk ${idx + 1}/${totalChunks} failed: ${lastErr ? lastErr.message : 'Timeout'}`);
+    }
+  }
+}
+
 async function triggerAutoProcessPipeline() {
   if (!state.videoFile && !state.videoFilename) {
     showToast('⚠️ សូមរើសវីដេអូចិនជាមុនសិន (Pick Video)');
@@ -1707,20 +2124,22 @@ async function triggerAutoProcessPipeline() {
   if (savePathInfo) savePathInfo.style.display = 'none';
   if (progressBar) progressBar.style.width = '10%';
   if (progressPct) progressPct.innerText = '10%';
-  if (progressStatus) progressStatus.innerText = '1. កំពុង Upload វីដេអូទៅ Server...';
+  if (progressStatus) progressStatus.innerText = '1. កំពុង Upload វីដេអូទៅ Server (0%)...';
   _updateStepperStage(10, 'upload');
 
   if ((!state.videoUploaded || !state.videoFilename) && state.videoFile) {
-    const formData = new FormData();
-    formData.append('file', state.videoFile);
     try {
-      const res = await fetch(API_BASE + '/api/upload', { method: 'POST', body: formData });
-      const data = await res.json();
-      if (data.status === 'ok') {
-        state.videoFilename = data.filename;
+      const uploadResult = await uploadVideoWithResilience(state.videoFile, (pct) => {
+        const displayPct = Math.min(19, Math.round(10 + (pct * 0.09)));
+        if (progressBar) progressBar.style.width = `${displayPct}%`;
+        if (progressPct) progressPct.innerText = `${displayPct}%`;
+        if (progressStatus) progressStatus.innerText = `1. កំពុង Upload វីដេអូទៅ Server (${pct}%)...`;
+      });
+      if (uploadResult && uploadResult.status === 'ok') {
+        state.videoFilename = uploadResult.filename;
         state.videoUploaded = true;
       } else {
-        throw new Error(data.error || 'Upload failed');
+        throw new Error(uploadResult?.error || 'Upload error');
       }
     } catch (e) {
       showToast('⚠️ បរាជ័យក្នុងការ Upload វីដេអូទៅ Server: ' + e.message);
@@ -1764,30 +2183,64 @@ function playExportedVideo() {
   if (video) {
     const placeholder = document.getElementById('video-placeholder');
     if (placeholder) placeholder.style.display = 'none';
-    video.style.display = 'block';
-    video.pause();
-    video.removeAttribute('poster');
-    video.src = 'http://127.0.0.1:8080/exports/NeakZong_Dubbed.mp4?t=' + new Date().getTime();
-    video.load();
-    video.play().catch(() => {
-      video.muted = true;
-      video.play();
-    });
 
-    video.onerror = function() {
-      console.warn("Local 8080 unavailable, falling back to cloud");
-      const fullFallback = (state.lastExportUrl && state.lastExportUrl.startsWith('http') && !state.lastExportUrl.includes('127.0.0.1'))
-        ? state.lastExportUrl
-        : ('https://neak-zong-translate.onrender.com/exports/NeakZong_Dubbed.mp4?t=' + new Date().getTime());
-      video.removeAttribute('poster');
-      video.src = fullFallback;
-      video.load();
-      video.play().catch(() => {
+    video.style.display = 'block';
+    video.style.zIndex = '15';
+    video.style.position = 'relative';
+    video.controls = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('controls', '');
+    video.removeAttribute('poster');
+    // ⚡ CRITICAL FIX: NEVER set crossOrigin on mobile video tag to avoid Android WebView CORS decoding freezes
+    video.removeAttribute('crossorigin');
+
+    const basePrefix = (API_BASE ? API_BASE : window.location.origin);
+    let playUrl = (state.lastExportUrl && state.lastExportUrl.startsWith('http'))
+      ? state.lastExportUrl
+      : (state.lastExportUrl ? (basePrefix + state.lastExportUrl) : `${basePrefix}/exports/NeakZong_Dubbed.mp4`);
+
+    // Add cache buster to prevent cached black frames
+    const cacheBuster = (playUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+    playUrl = playUrl + cacheBuster;
+
+    video.src = playUrl;
+    video.muted = false;
+    video.volume = 1.0;
+    video.load();
+
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.then(() => {
+        showToast('✓ កំពុងចាក់វីដេអូដែលបកប្រែរួច (Dubbed Video Playing)!');
+      }).catch(err => {
+        console.warn('Autoplay with sound deferred:', err);
+        // Try muted autoplay if browser autoplay policy blocks sound
         video.muted = true;
-        video.play();
+        video.play().then(() => {
+          showToast('▶️ វីដេអូចាប់ផ្តើមចាក់ (សូមចុច Unmute ឬ Volume)');
+        }).catch(e2 => {
+          video.muted = false;
+          showToast('▶️ សូមចុចប៊ូតុង Play លើកញ្ចក់វីដេអូ ដើម្បីទស្សនា');
+        });
       });
+    } else {
+      showToast('✓ កំពុងចាក់វីដេអូដែលបកប្រែរួច (Dubbed Video Playing)!');
+    }
+
+    video.onerror = function(e) {
+      console.warn("Video load error for:", playUrl, e);
+      showToast('⚠️ កំពុងរៀបចំវីដេអូ... សូមរង់ចាំបន្តិច');
+      setTimeout(() => {
+        if (video) {
+          video.removeAttribute('crossorigin');
+          video.src = `${basePrefix}/exports/NeakZong_Dubbed.mp4?t=` + Date.now();
+          video.load();
+          video.play().catch(() => {});
+        }
+      }, 1500);
     };
-    showToast('✓ កំពុងចាក់វីដេអូដែលបកប្រែរួច (Dubbed Video Playing)!');
   } else {
     showToast('⚠️ រកមិនឃើញកញ្ចក់វីដេអូ Preview ឡើយ');
   }
@@ -1859,49 +2312,23 @@ function pollJobStatus(jobId) {
 
       _updateStepperStage(pct, job.stage);
 
-      // ⚡ Anti-98% Hang Watchdog: Force complete if progress reaches 98% for > 4 seconds
       if (pct >= 98 && job.status !== 'completed') {
-        if (!window._pct98Timer) {
-          window._pct98Timer = Date.now();
-        } else if (Date.now() - window._pct98Timer > 4000) {
-          clearInterval(interval);
-          if (progressBar) progressBar.style.width = '100%';
-          if (progressPct) progressPct.innerText = '100%';
-          if (progressStatus) progressStatus.innerText = '✓ រួចរាល់ ១០០%!';
-
-          state.lastExportUrl = job.download_url || `/exports/${job.filename || 'NeakZong_Dubbed.mp4'}`;
-          state.lastExportFilename = job.filename || 'NeakZong_Dubbed.mp4';
-
-          const syncUrl = state.lastExportUrl.startsWith('http') ? state.lastExportUrl : ("https://neak-zong-translate.onrender.com" + state.lastExportUrl);
-          fetch('http://127.0.0.1:8080/sync_dubbed?url=' + encodeURIComponent(syncUrl)).catch(() => {});
-
-          if (successRow) successRow.style.display = 'flex';
-          if (downloadBtn) {
-            downloadBtn.href = syncUrl;
-            downloadBtn.setAttribute('download', state.lastExportFilename);
-          }
-          if (savePathInfo) {
-            savePathInfo.style.display = 'block';
-            savePathInfo.innerHTML = `📁 <b>ទីតាំងរក្សាទុក:</b> ${job.save_path || ('/exports/' + state.lastExportFilename)}`;
-          }
-
-          showToast('🎉 បកប្រែ និង Dubbing សំឡេងខ្មែរចប់សព្វគ្រប់ ១០០%!');
-          return;
-        }
-      } else {
-        window._pct98Timer = null;
+        if (progressStatus) progressStatus.innerText = '⚡ កំពុង Render & Mux សំឡេងខ្មែរ (Finalizing MP4)...';
       }
 
-      if (job.status === 'completed' || pct >= 100) {
+      if (job.status === 'completed' || (pct >= 100 && job.status !== 'processing')) {
         clearInterval(interval);
         if (progressBar) progressBar.style.width = '100%';
         if (progressPct) progressPct.innerText = '100%';
-        if (progressStatus) progressStatus.innerText = '✓ រួចរាល់ ១០០%!';
+        if (progressStatus) {
+          progressStatus.innerText = '✓ រួចរាល់ ១០០%!';
+          progressStatus.style.color = '#34d399';
+        }
 
-        state.lastExportUrl = job.download_url;
+        state.lastExportUrl = job.download_url || `/exports/${job.filename || 'NeakZong_Dubbed.mp4'}`;
         state.lastExportFilename = job.filename || 'NeakZong_Dubbed.mp4';
 
-        const syncUrl = state.lastExportUrl.startsWith('http') ? state.lastExportUrl : ("https://neak-zong-translate.onrender.com" + state.lastExportUrl);
+        const syncUrl = state.lastExportUrl.startsWith('http') ? state.lastExportUrl : (API_BASE + state.lastExportUrl);
         fetch('http://127.0.0.1:8080/sync_dubbed?url=' + encodeURIComponent(syncUrl)).catch(() => {});
 
         if (successRow) successRow.style.display = 'flex';
@@ -1914,6 +2341,9 @@ function pollJobStatus(jobId) {
           savePathInfo.innerHTML = `📁 <b>ទីតាំងរក្សាទុក:</b> ${job.save_path || ('/exports/' + state.lastExportFilename)}`;
         }
 
+        // ⚡ 100% Automatic Video Playback (Fix Item 4 Black Screen)
+        playExportedVideo();
+
         showToast('🎉 បកប្រែ និង Dubbing សំឡេងខ្មែរចប់សព្វគ្រប់ ១០០%!');
       } else if (job.status === 'failed') {
         clearInterval(interval);
@@ -1923,9 +2353,50 @@ function pollJobStatus(jobId) {
         }
       }
     } catch (e) {
-      clearInterval(interval);
+      // Do not clear immediately on single network jitter
+      console.warn("Poll status check:", e);
     }
   }, 1200);
+}
+
+// ══════════════════════════════════════════════════════════
+// ⚡ 10. INITIALIZATION
+// ══════════════════════════════════════════════════════════
+// ── Touch-Friendly Sliders (Smooth Mobile Touch Gestures) ──
+function initTouchFriendlySliders() {
+  const sliders = document.querySelectorAll('input[type="range"].cyber-slider');
+  sliders.forEach(slider => {
+    if (slider._touchBound) return;
+    slider._touchBound = true;
+
+    function handleTouch(e) {
+      if (!e.touches || e.touches.length === 0) return;
+      const touch = e.touches[0];
+      const rect = slider.getBoundingClientRect();
+      if (rect.width <= 0) return;
+
+      const min = parseFloat(slider.min) || 0;
+      const max = parseFloat(slider.max) || 100;
+      const step = parseFloat(slider.step) || 1;
+
+      let ratio = (touch.clientX - rect.left) / rect.width;
+      ratio = Math.max(0, Math.min(1, ratio));
+
+      let val = min + ratio * (max - min);
+      if (step > 0) {
+        val = Math.round((val - min) / step) * step + min;
+      }
+      val = Math.max(min, Math.min(max, val));
+
+      slider.value = val;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      e.preventDefault();
+    }
+
+    slider.addEventListener('touchstart', handleTouch, { passive: false });
+    slider.addEventListener('touchmove', handleTouch, { passive: false });
+  });
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1935,19 +2406,25 @@ window.addEventListener('DOMContentLoaded', () => {
   // Check License on startup
   checkLicenseStatus();
 
-  // Initialize draggable elements (drag also syncs back to sliders)
+  // Initialize draggable elements
   makeDraggable(blurBox);
   makeResizable(blurBox);
   makeDraggable(logoElement);
   makeDraggable(textElement);
+  const sponsorElNode = document.getElementById('sponsor-overlay-element');
+  if (sponsorElNode) makeDraggable(sponsorElNode);
 
-  // Initialize dual-tone preview
+  // Initialize tabs and listeners cleanly
+  initStudioTabs();
+
+  // Initialize dual-tone preview & sponsor
   updateDualTonePreview();
-
-  // Initialize sponsor preview
   updateSponsorContent();
 
-  // Initialize and clamp blur box limits & default horizontal shape
+  // Initialize smooth touch sliders
+  initTouchFriendlySliders();
+
+  // Initialize and clamp blur box limits
   centerBlurBox();
   updateBlurBoxLimits();
   window.addEventListener('resize', () => {
@@ -1958,16 +2435,15 @@ window.addEventListener('DOMContentLoaded', () => {
   try { updateMarqueeAnimation(); } catch(e) {}
 
   // Video Time Update listener
-  const vEl = document.getElementById('previewVideo') || document.getElementById('preview-video') || previewVideo;
+  const vEl = document.getElementById('previewVideo') || document.getElementById('preview-video') || window.previewVideo;
   if (vEl) {
     vEl.addEventListener('timeupdate', updateVideoTime);
     window.previewVideo = vEl;
   }
 
-  // Effect button watcher: Part1 effect change
-  document.getElementById('text-part1-effect')?.addEventListener('change', () => {
-    updateDualTonePreview();
-  });
+  // Effect button watcher
+  document.getElementById('text-part1-effect')?.addEventListener('change', updateDualTonePreview);
+  document.getElementById('text-part2-effect')?.addEventListener('change', updateDualTonePreview);
 
   // Video Input Listener
   const vInput = document.getElementById('videoInput');
@@ -1980,6 +2456,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // ⚡ Export all functions to window for 100% reliable HTML onclick/onchange triggers
 window.switchStudioTab = switchStudioTab;
+window.switchTab = switchStudioTab;
+window.playVideo = playVideo;
+window.pauseVideo = pauseVideo;
+window.stopVideo = stopVideo;
+window.resetVideo = resetVideo;
+window.onScrubVideo = onScrubVideo;
+window.initTouchFriendlySliders = initTouchFriendlySliders;
 window.handleVideoUpload = handleVideoUpload;
 window.handleSrtUpload = handleSrtUpload;
 window.setQuickTextColor = setQuickTextColor;
@@ -2098,3 +2581,135 @@ window.updateBlurBox = updateBlurBox;
 window.setTextSpeedLevel = setTextSpeedLevel;
 window.setMarqueeSpeedLevel = setMarqueeSpeedLevel;
 window.handleMarqueeSpeedSlider = handleMarqueeSpeedSlider;
+
+function promptServerUrl() {
+  const current = (typeof localStorage !== 'undefined' ? localStorage.getItem('neak_zong_api_server') : null) || API_BASE;
+  const newUrl = prompt('បញ្ចូល Server Cloud API URL (ឧទាហរណ៍: https://neak-zong-translate.onrender.com):', current);
+  if (newUrl !== null && newUrl.trim() !== '') {
+    window.setApiServer(newUrl.trim());
+  }
+}
+window.promptServerUrl = promptServerUrl;
+window.setApiServer = function(url) {
+  if (!url) return;
+  url = url.trim();
+  if (url.endsWith('/')) url = url.slice(0, -1);
+  if (typeof localStorage !== 'undefined') localStorage.setItem('neak_zong_api_server', url);
+  API_BASE = url;
+  showToast('✓ បានកំណត់ Server API: ' + url);
+};
+window.getApiServer = function() {
+  return API_BASE;
+};
+
+// ── CUSTOM CLONED VOICES & MULTI-CHARACTER CASTING ──────────────
+function onVoiceSelectChange(val) {
+  state.voice = val;
+  const customSection = document.getElementById('custom-voice-section');
+  if (customSection) {
+    customSection.style.display = (val === 'custom') ? 'block' : 'block';
+  }
+  const roleNames = {
+    'auto': '🎭 ស្វ័យប្រវត្តិតាមតួអង្គ (ប្រុស/ស្រី/ក្មេង/ចាស់)',
+    'female': '👩 កញ្ញា ស្រីមុំ (Female Lead)',
+    'male': '👨 លោក ពិសិដ្ឋ (Male Lead)',
+    'child': '👶 សំឡេងកុមារ (Child)',
+    'elder': '👴 សំឡេងមនុស្សចាស់ (Elder)',
+    'custom': '🎙️ សំឡេងក្លូន Custom Cloned Voice'
+  };
+  showToast(`✓ បានជ្រើសរើសសំឡេង: ${roleNames[val] || val}`);
+}
+
+async function loadCustomVoices() {
+  try {
+    const res = await fetch(API_BASE + '/api/custom-voices');
+    const data = await res.json();
+    if (data.status === 'ok' && data.voices) {
+      const select = document.getElementById('custom-voice-file-select');
+      if (select && data.voices.length > 0) {
+        select.innerHTML = '';
+        data.voices.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.id || v.name;
+          opt.innerText = `🎙️ ${v.name} (${Math.round(v.size / 1024)} KB)`;
+          select.appendChild(opt);
+        });
+        state.customVoiceId = select.value;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not load custom voices:', err);
+  }
+}
+
+async function handleCustomVoiceUpload(input) {
+  if (!input.files || input.files.length === 0) return;
+  const file = input.files[0];
+  showToast(`⏳ កំពុងបញ្ចូល File សំឡេងក្លូន: ${file.name}...`);
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const res = await fetch(API_BASE + '/api/custom-voices', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showToast('✓ បានបញ្ចូល File សំឡេងក្លូនជោគជ័យ!');
+      await loadCustomVoices();
+      state.voice = 'custom';
+      const voiceSelect = document.getElementById('voice-select');
+      if (voiceSelect) voiceSelect.value = 'custom';
+    } else {
+      showToast('⚠️ បរាជ័យ: ' + (data.error || 'Upload failed'));
+    }
+  } catch (e) {
+    showToast('⚠️ មិនអាច Upload សំឡេងក្លូនបានទេ: ' + e.message);
+  }
+}
+
+async function downloadVoiceFromUrl() {
+  const urlInput = document.getElementById('custom-voice-url-input');
+  const url = (urlInput?.value || '').trim();
+  if (!url) {
+    showToast('⚠️ សូមបញ្ចូល Link YouTube ឬ TikTok');
+    return;
+  }
+  showToast('⏳ កំពុងទាញយកសំឡេងពី Link តាម yt-dlp...');
+  try {
+    const res = await fetch(API_BASE + '/api/custom-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: url, name: 'online_sample' })
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      showToast('✓ ' + (data.message || 'ទាញយកសំឡេងជោគជ័យ!'));
+      if (urlInput) urlInput.value = '';
+      await loadCustomVoices();
+      state.voice = 'custom';
+      const voiceSelect = document.getElementById('voice-select');
+      if (voiceSelect) voiceSelect.value = 'custom';
+    } else {
+      showToast('⚠️ ' + (data.error || 'ទាញយកបរាជ័យ'));
+    }
+  } catch (e) {
+    showToast('⚠️ បរាជ័យក្នុងការទាញយក: ' + e.message);
+  }
+}
+
+window.onVoiceSelectChange = onVoiceSelectChange;
+window.loadCustomVoices = loadCustomVoices;
+window.handleCustomVoiceUpload = handleCustomVoiceUpload;
+window.downloadVoiceFromUrl = downloadVoiceFromUrl;
+
+// Ensure studio tabs respond instantly to touch and click
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initStudioTabs();
+    loadCustomVoices();
+  });
+} else {
+  initStudioTabs();
+  loadCustomVoices();
+}
