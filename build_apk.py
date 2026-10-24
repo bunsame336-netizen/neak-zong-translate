@@ -134,12 +134,12 @@ TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
 CHAT_ID = "6261369112"
 caption_path = BASE_DIR / "telegram_caption.txt"
 caption_text = (
-    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v5.8 Special Release)\n\n"
-    "✅ ១. គាំទ្រទាញយកសំឡេងពី Facebook (Reels/Video) ១០០%: Update yt-dlp ជំនាន់ចុងក្រោយ (2026.10.21) + ប្រព័ន្ធ Unshorten Link (fb.watch/share/reel) + ២-Stage Fallback ទាញយកសំឡេងចូល Custom Voice ដោយគ្មាន Error!\n"
-    "✅ ២. Speaker Diarization / Gender Detection កម្រិតខ្ពស់: បែងចែកសំឡេង ក្មេង, ចាស់, ប្រុស, ស្រី ដាច់ពីគ្នា ១០០% ដោយប្រើ Acoustic F0 Analysis រួមជាមួយ Semantic Keywords និង Alternating Pitch Modulation មិនច្រឡំតួអង្គឡើយ!\n"
-    "✅ ៣. Video Container Clamping: ទប់ Blur Box និងផ្ទាំង Sponsor មិនឱ្យរីកធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
-    "✅ ៤. Render លឿនដូចផ្លេកបន្ទោរ: Fast Stream-Copy Muxing រត់ចប់ត្រឹម ១-២ វិនាទី គ្មានគាំង ៩៨% ទៀតទេ!\n"
-    "✅ ៥. ៤ ប្រព័ន្ធសំឡេងមនុស្សពិត: ស្រី (Sreymom), ប្រុស (Piseth), ក្មេងស្រាល (+7Hz, +8%), ចាស់ជ្រៅ (-5Hz, -10%) និង Custom Cloned Voice!"
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v5.9 Master Diarization Release)\n\n"
+    "✅ ១. AI Auto Speaker Diarization & Vocal Separation (ដូច Demucs + PyAnnote): កាត់ភ្លេងចេញ និងញែកសំឡេងមនុស្សដាច់ពីគ្នាដោយស្វ័យប្រវត្តិតាមរយៈ Center-Channel Phase Extraction & 8kHz Autocorrelation VAD!\n"
+    "✅ ២. ស្គាល់អត្តសញ្ញាណ ៩ តួអង្គដោយខ្លួនឯង: ក្មេងប្រុស, ក្មេងស្រី, តួឯកប្រុស, តួឯកស្រី, មនុស្សចាស់ប្រុស, ចាស់ស្រី, ថៅកែ/មេទ័ព, អ្នកម្តាយ, និងអ្នកបម្រើ/តួរាយរង!\n"
+    "✅ ៣. Permanent Voice Profile Library លើ Server: រក្សាទុកកញ្ចប់សំឡេងតួអង្គក្នុង custom_voices/profiles/ ជាអចិន្ត្រៃយ៍ អាចយកទៅបកប្រែវីដេអូថ្មីៗរាប់រយភាគទៀតបានរហូត មិនបាច់ដាក់ Link ទាញរាល់ដងឡើយ!\n"
+    "✅ ៤. ផ្គូផ្គងសំឡេងស្វ័យប្រវត្តិ ១០០% (Zero Manual Assign): រាល់ពេលបកប្រែភាគថ្មី ប្រព័ន្ធនឹងផ្គូផ្គង Cue ទៅកាន់សំឡេងតួអង្គត្រឹមត្រូវភ្លាមៗដោយស្វ័យប្រវត្តិ!\n"
+    "✅ ៥. គាំទ្រ Link Facebook (Reels/Video), YouTube, TikTok គ្រប់ទម្រង់!"
 )
 caption_path.write_text(caption_text, encoding="utf-8")
 

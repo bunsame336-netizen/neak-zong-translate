@@ -402,14 +402,20 @@ def translate_cues_with_diarization(cues: List[Dict[str, Any]], progress_callbac
     results.sort(key=lambda x: x[0])
     cues = [r[1] for r in results]
 
-    # Post-process for conversational turn-taking & acoustic multi-character distinction
-    for idx in range(len(cues)):
-        cur = cues[idx]
-        cur_role = cur.get('role', 'male')
-        if idx > 0 and cues[idx - 1].get('role') == cur_role:
-            cur['pitch_offset'] = 3 if (idx % 2 == 1) else -2
-        else:
-            cur['pitch_offset'] = 0
+    # Multi-Character Diarization & Auto-Matching with Permanent Voice Profiles
+    try:
+        from .diarization_engine import auto_assign_cues_to_voice_profiles
+        cues = auto_assign_cues_to_voice_profiles(cues)
+    except Exception as _e_dia:
+        print(f"[Diarization Assignment Note] {_e_dia}", flush=True)
+        # Fallback turn-taking pitch modulation
+        for idx in range(len(cues)):
+            cur = cues[idx]
+            cur_role = cur.get('role', 'male')
+            if idx > 0 and cues[idx - 1].get('role') == cur_role:
+                cur['pitch_offset'] = 3 if (idx % 2 == 1) else -2
+            else:
+                cur['pitch_offset'] = 0
 
     if progress_callback:
         progress_callback(100, cues[-1] if cues else None)

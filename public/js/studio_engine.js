@@ -2624,17 +2624,37 @@ async function loadCustomVoices() {
   try {
     const res = await fetch(API_BASE + '/api/custom-voices');
     const data = await res.json();
-    if (data.status === 'ok' && data.voices) {
+    if (data.status === 'ok') {
       const select = document.getElementById('custom-voice-file-select');
-      if (select && data.voices.length > 0) {
+      if (select) {
         select.innerHTML = '';
-        data.voices.forEach(v => {
-          const opt = document.createElement('option');
-          opt.value = v.id || v.name;
-          opt.innerText = `🎙️ ${v.name} (${Math.round(v.size / 1024)} KB)`;
-          select.appendChild(opt);
-        });
-        state.customVoiceId = select.value;
+        // 1. Permanent Character Profiles
+        if (data.profiles && data.profiles.length > 0) {
+          const groupProf = document.createElement('optgroup');
+          groupProf.label = '🎭 សំឡេងតួអង្គអចិន្ត្រៃយ៍ (Permanent Profiles)';
+          data.profiles.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.innerText = `🎭 ${p.name}`;
+            groupProf.appendChild(opt);
+          });
+          select.appendChild(groupProf);
+        }
+        // 2. Custom Uploaded Voices
+        if (data.voices && data.voices.length > 0) {
+          const groupFiles = document.createElement('optgroup');
+          groupFiles.label = '🎙️ File សំឡេងក្លូន (Cloned Audio Files)';
+          data.voices.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v.id || v.name;
+            opt.innerText = `🎙️ ${v.name} (${Math.round(v.size / 1024)} KB)`;
+            groupFiles.appendChild(opt);
+          });
+          select.appendChild(groupFiles);
+        }
+        if (select.options.length > 0) {
+          state.customVoiceId = select.value;
+        }
       }
     }
   } catch (err) {

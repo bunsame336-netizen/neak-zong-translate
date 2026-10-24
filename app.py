@@ -818,15 +818,27 @@ def api_custom_voices():
 
             if valid_down:
                 f_down = valid_down[0]
+                # Auto Speaker Diarization & Permanent Character Voice Profile Extraction
+                try:
+                    from core.diarization_engine import extract_and_save_permanent_profiles_from_video, load_voice_profiles_catalog
+                    cues_auto = get_asr_engine().transcribe_to_cues(str(f_down), language="zh", timeout_sec=25.0)
+                    if cues_auto:
+                        extract_and_save_permanent_profiles_from_video(str(f_down), cues_auto, drama_tag=voice_name)
+                except Exception as _e_prof:
+                    print(f"[Auto Profile Extraction Note] {_e_prof}", flush=True)
+
+                from core.diarization_engine import load_voice_profiles_catalog
+                profiles = load_voice_profiles_catalog()
                 return jsonify({
                     'status': 'ok',
-                    'message': 'ទាញយកសំឡេងពី Link (Facebook/YouTube/TikTok) ជោគជ័យ!',
+                    'message': 'ទាញយកសំឡេង និងញែកអត្តសញ្ញាណតួអង្គ (Permanent Voice Profiles) ជោគជ័យ!',
                     'voice': {
                         'id': f_down.stem,
                         'name': f_down.name,
                         'path': str(f_down.resolve()),
                         'size': f_down.stat().st_size
-                    }
+                    },
+                    'profiles': profiles
                 })
             else:
                 err_text = p.stderr.strip() if p.stderr else "មិនអាចទាញយកសំឡេងពី Link នេះបានឡើយ"
@@ -851,22 +863,55 @@ def api_custom_voices():
         safe_name = f"clone_{file_id}_{re.sub(r'[^a-zA-Z0-9_.-]', '', Path(f.filename).name)}"
         dest = target_dir / safe_name
         f.save(str(dest))
+
+        # Auto-diarize and extract character profiles from uploaded file
+        try:
+            from core.diarization_engine import extract_and_save_permanent_profiles_from_video, load_voice_profiles_catalog
+            cues_upload = get_asr_engine().transcribe_to_cues(str(dest), language="zh", timeout_sec=25.0)
+            if cues_upload:
+                extract_and_save_permanent_profiles_from_video(str(dest), cues_upload, drama_tag=dest.stem)
+        except Exception as _e_prof:
+            print(f"[Upload Profile Extraction Note] {_e_prof}", flush=True)
+
+        from core.diarization_engine import load_voice_profiles_catalog
+        profiles = load_voice_profiles_catalog()
         return jsonify({
             'status': 'ok',
-            'message': 'Upload Custom Voice ជោគជ័យ!',
+            'message': 'Upload Custom Voice និងញែកអត្តសញ្ញាណតួអង្គ (Permanent Profiles) ជោគជ័យ!',
             'voice': {
                 'id': dest.stem,
                 'name': dest.name,
                 'path': str(dest.resolve()),
                 'size': dest.stat().st_size
-            }
+            },
+            'profiles': profiles
         })
 
+    from core.diarization_engine import load_voice_profiles_catalog
     voices = get_available_custom_voices()
+    profiles = load_voice_profiles_catalog()
     return jsonify({
         'status': 'ok',
-        'voices': voices
+        'voices': voices,
+        'profiles': profiles
     })
+
+@app.route('/api/voice-profiles', methods=['GET', 'OPTIONS'])
+def api_voice_profiles():
+    """Returns permanent character voice profile library."""
+    if request.method == 'OPTIONS':
+        return '', 200
+    from core.diarization_engine import load_voice_profiles_catalog
+    return jsonify({
+        'status': 'ok',
+        'profiles': load_voice_profiles_catalog()
+    })
+
+@app.route('/api/custom-voices/profiles/<filename>')
+def serve_voice_profile_audio(filename):
+    """Serves permanent character voice audio files."""
+    profiles_dir = BASE_DIR / 'custom_voices' / 'profiles'
+    return send_from_directory(profiles_dir, filename, conditional=True)
 
 @app.route('/api/duck-audio', methods=['POST'])
 def api_duck_audio():

@@ -102,28 +102,60 @@ def synthesize_khmer_voice(
     actual_speed = float(speed)
     actual_pitch = int(pitch)
 
-    if 'child' in v_type or 'kid' in v_type or 'boy' in v_type:
-        voice = KHMER_VOICES['female']  # Sreymom as sweet bright child base
-        actual_pitch += 7               # +7Hz (sweet youthful child voice)
-        actual_speed = actual_speed * 1.08  # +8% brisk playful child tempo
-    elif 'elder' in v_type or 'old' in v_type:
-        voice = KHMER_VOICES['male']    # Piseth as deep mature elder base
-        actual_pitch -= 5               # -5Hz (calm deep elder tone)
-        actual_speed = actual_speed * 0.90  # -10% slower wise elder tempo
-    elif 'custom' in v_type or 'clone' in v_type:
-        # Custom Cloned Voice: check for male vs female reference models
-        customs = get_available_custom_voices()
-        has_female_custom = any('female' in c['name'].lower() for c in customs)
-        if has_female_custom and ('female' in v_type or 'sreymom' in v_type):
+    # Check if v_type matches a specific permanent character profile
+    prof_matched = False
+    try:
+        from .diarization_engine import load_voice_profiles_catalog
+        profiles = load_voice_profiles_catalog()
+        prof = next((p for p in profiles if p['id'] == v_type or p['id'].startswith(v_type)), None)
+        if prof:
+            prof_matched = True
+            base_v = prof.get('base_neural_voice') or ('km-KH-SreymomNeural' if prof.get('gender') == 'female' else 'km-KH-PisethNeural')
+            voice = base_v
+            actual_pitch += int(prof.get('pitch_offset', 0))
+            actual_speed = actual_speed * float(prof.get('speed_factor', 1.0))
+    except Exception:
+        pass
+
+    if not prof_matched:
+        if 'girl' in v_type:
             voice = KHMER_VOICES['female']
-            actual_pitch += 2
-        else:
+            actual_pitch += 9
+            actual_speed = actual_speed * 1.10
+        elif 'child' in v_type or 'kid' in v_type or 'boy' in v_type:
+            voice = KHMER_VOICES['female']  # Sreymom as sweet bright child base
+            actual_pitch += 7               # +7Hz (sweet youthful child voice)
+            actual_speed = actual_speed * 1.08  # +8% brisk playful child tempo
+        elif 'elder' in v_type or 'old' in v_type:
+            voice = KHMER_VOICES['male']    # Piseth as deep mature elder base
+            actual_pitch -= 5               # -5Hz (calm deep elder tone)
+            actual_speed = actual_speed * 0.90  # -10% slower wise elder tempo
+        elif 'boss' in v_type or 'mature_male' in v_type:
             voice = KHMER_VOICES['male']
-            actual_pitch += 1
-    elif 'male' in v_type or 'piseth' in v_type:
-        voice = KHMER_VOICES['male']
-    else:
-        voice = KHMER_VOICES['female']
+            actual_pitch -= 3
+            actual_speed = actual_speed * 0.98
+        elif 'lady' in v_type or 'mature_female' in v_type:
+            voice = KHMER_VOICES['female']
+            actual_pitch -= 2
+            actual_speed = actual_speed * 0.98
+        elif 'servant' in v_type:
+            voice = KHMER_VOICES['male']
+            actual_pitch += 3
+            actual_speed = actual_speed * 1.05
+        elif 'custom' in v_type or 'clone' in v_type:
+            # Custom Cloned Voice: check for male vs female reference models
+            customs = get_available_custom_voices()
+            has_female_custom = any('female' in c['name'].lower() for c in customs)
+            if has_female_custom and ('female' in v_type or 'sreymom' in v_type):
+                voice = KHMER_VOICES['female']
+                actual_pitch += 2
+            else:
+                voice = KHMER_VOICES['male']
+                actual_pitch += 1
+        elif 'male' in v_type or 'piseth' in v_type:
+            voice = KHMER_VOICES['male']
+        else:
+            voice = KHMER_VOICES['female']
 
     rate_str = format_rate_str(actual_speed)
     pitch_str = format_pitch_str(actual_pitch)
