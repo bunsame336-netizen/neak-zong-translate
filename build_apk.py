@@ -134,11 +134,11 @@ TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
 CHAT_ID = "6261369112"
 caption_path = BASE_DIR / "telegram_caption.txt"
 caption_text = (
-    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v23.0 Final Release)\n\n"
-    "✅ ១. ជួសជុល API ទាញ Link Facebook/YouTube/TikTok: គាំទ្រ yt-dlp ទាញសំឡេង Facebook Video/Reels រលូន ១០០% និងបើក CORS ពេញលេញ!\n"
-    "✅ ២. ទប់ Blur Box កុំឱ្យរីកធ្លាយចេញក្រៅវីដេអូ: កំហិត overflow: hidden !important; និង max-width: 100% !important; រួមទាំង JS hard clamping ធានាមិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
-    "✅ ៣. កែផ្ទាំង Sponsor លាតស្មើ ៩០% នៃបាតវីដេអូ: បង្ហាញអក្សរ និងលេខទូរសព្ទពេញៗភ្នែក មិនកន្ទ្រិច + Dynamic Text Animation Loop ឆ្លាស់ ៣ ឃ្លា (Pop-in, Slide-up, Zoom-in) រៀងរាល់ 3 វិនាទីម្តង ជាមួយពន្លឺ Shimmer Glow Sweep រស់រវើក!\n"
-    "✅ ៤. ដោះស្រាយបញ្ហាបកប្រែគាំងងាប់ត្រឹម ៩៨%: កែសម្រួល subprocess.run buffer deadlock ប្រើ Popen communicate timeout=60 និងលុប apad=pad_dur=1000 ចោល ធានា Render ចប់សព្វគ្រប់ក្រោម ១ នាទី!"
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v24.0 Clean Syntax & Dynamic Blur Release)\n\n"
+    "✅ ១. លុបបន្ទាត់ 1252 ជាន់គ្នា (Duplicate const vp): បាត់ Syntax Error ក្រហម និងដើរ Javascript រលូន ១០០%!\n"
+    "✅ ២. កែសម្រួល vidW និង vidH: ប្រើ Dynamic Client Dimensions (video.clientWidth / clientHeight) ជំនួសលេខងាប់ 240/400 ធានា Blur Box មិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
+    "✅ ៣. ផ្ទាំង Sponsor លាតស្មើ ៩០% នៃបាតវីដេអូ + Dynamic Text Loop ឆ្លាស់ ៣ ឃ្លា (Pop-in, Slide-up, Zoom-in) រៀងរាល់ 3s និងពន្លឺ Shimmer Sweep!\n"
+    "✅ ៤. ជួសជុល API ទាញ Link Facebook Video/Reels រលូន និងដោះស្រាយ Render FFmpeg ៩៨% ក្រោម ១ នាទី!"
 )
 caption_path.write_text(caption_text, encoding="utf-8")
 

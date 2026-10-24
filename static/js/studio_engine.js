@@ -1246,25 +1246,13 @@ function centerBlurBox() {
 
 // ── BLUR BOX SLIDERS (STRICT BOUNDS TO EXACT VIDEO FRAME) ──────
 function updateBlurBox() {
-  const vp = document.getElementById('video-viewport');
-  const video = document.getElementById('previewVideo');
-  const blurBox = document.getElementById('blur-overlay-box');
-  const vp = document.getElementById('video-viewport') || (blurBox ? blurBox.parentElement : null);
+  const vp = document.getElementById('video-preview-wrapper') || document.getElementById('video-viewport');
+  const video = document.getElementById('video-player') || document.getElementById('previewVideo');
+  const blurBox = document.getElementById('blur-box-element') || document.getElementById('blur-overlay-box');
   if (!blurBox) return;
 
-  let vidW = 240;
-  let vidH = 400;
-
-  if (vp && vp.clientWidth > 0) {
-    vidW = vp.clientWidth;
-    vidH = vp.clientHeight;
-  } else if (video && video.clientWidth > 0) {
-    vidW = video.clientWidth;
-    vidH = video.clientHeight;
-  } else if (blurBox.parentElement && blurBox.parentElement.clientWidth > 0) {
-    vidW = blurBox.parentElement.clientWidth;
-    vidH = blurBox.parentElement.clientHeight;
-  }
+  let vidW = (video && video.clientWidth > 0) ? video.clientWidth : (vp && vp.clientWidth > 0 ? vp.clientWidth : 240);
+  let vidH = (video && video.clientHeight > 0) ? video.clientHeight : (vp && vp.clientHeight > 0 ? vp.clientHeight : 400);
 
   // Ensure parent container strictly clips any potential overflow
   if (vp) vp.style.overflow = 'hidden';
