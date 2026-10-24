@@ -215,6 +215,22 @@ def detect_dialogue_role(zh_text: str = '', km_text: str = '', pitch_hz: Optiona
         return 'male'
     return 'male'
 
+def detect_is_inner_monologue(zh_text: str = '', km_text: str = '') -> bool:
+    """
+    Detects if speech cue is an inner monologue / thoughts in mind:
+    - Chinese/Khmer brackets: （...）, (...), 【...】, [...]
+    - Keywords: 心想, 暗想, 暗道, 暗自, 心声, 独白, 旁白, 自语, គិតក្នុងចិត្ត, ក្នុងចិត្ត, គិតថា
+    """
+    zh = str(zh_text or '').strip()
+    km = str(km_text or '').strip()
+    if re.search(r'[\(（\[【].*?[\)）\]】]', zh) or re.search(r'[\(（\[【].*?[\)）\]】]', km):
+        return True
+    zh_mono = ['心想', '暗想', '暗道', '暗自', '心声', '心里想', '在心里', '独白', '旁白', '自言自语', '自语', '念叨']
+    km_mono = ['គិតក្នុងចិត្ត', 'ក្នុងចិត្ត', 'គិតថា', 'សំឡេងក្នុងចិត្ត']
+    if any(k in zh for k in zh_mono) or any(k in km for k in km_mono):
+        return True
+    return False
+
 def detect_dialogue_gender(zh_text: str = '', km_text: str = '') -> str:
     """Detects whether speaker is 'male' or 'female'."""
     role = detect_dialogue_role(zh_text, km_text)
@@ -355,6 +371,14 @@ def translate_srt(srt_content: str, progress_callback=None) -> Tuple[str, List[D
         orig = cue.get('text', '')
         km = translate_single_query(orig, source_lang='zh-CN', target_lang='km')
         cue['text_km'] = km
+        
+        # Clean text for natural speech synthesis (stripping bracket symbols)
+        clean_km = re.sub(r'[\(（\[【\)）\]】“”"\'「」]', '', km).strip()
+        cue['text_km_clean'] = clean_km or km
+        
+        # Inner Monologue (thought in mind) detection
+        cue['is_inner_monologue'] = cue.get('is_inner_monologue', False) or detect_is_inner_monologue(orig, km)
+        
         role = detect_dialogue_role(orig, km)
         cue['role'] = role
         cue['gender'] = 'female' if role == 'female' else 'male'
@@ -376,7 +400,7 @@ def translate_srt(srt_content: str, progress_callback=None) -> Tuple[str, List[D
 def translate_cues_with_diarization(cues: List[Dict[str, Any]], progress_callback=None) -> Tuple[str, List[Dict[str, Any]]]:
     """
     Translates raw speech cues from Chinese to natural Khmer, preserving acoustic pitch/timestamps,
-    and applying Multi-Speaker Diarization (Child, Elder, Female, Male) and Speaker turn-taking pitch modulation.
+    detecting Inner Monologues (thoughts in mind), and applying Multi-Speaker Diarization.
     """
     import concurrent.futures
     if not cues:
@@ -387,6 +411,13 @@ def translate_cues_with_diarization(cues: List[Dict[str, Any]], progress_callbac
         orig = cue.get('text', '')
         km = translate_single_query(orig, source_lang='zh-CN', target_lang='km')
         cue['text_km'] = km
+        
+        # Clean text for natural speech synthesis
+        clean_km = re.sub(r'[\(（\[【\)）\]】“”"\'「」]', '', km).strip()
+        cue['text_km_clean'] = clean_km or km
+        
+        # Inner Monologue (thought in mind) detection
+        cue['is_inner_monologue'] = cue.get('is_inner_monologue', False) or detect_is_inner_monologue(orig, km)
         
         # Multi-modal fusion of acoustic pitch and semantic keywords
         pitch = cue.get('pitch_hz')

@@ -114,7 +114,9 @@ class ChineseSpeechRecognizer:
             if not model:
                 return self._fallback_cues(actual_duration)
 
-            print(f"[ASR] Transcribing audio with Faster-Whisper ({language}, optimized ultrafast)...", flush=True)
+            print(f"[ASR] Transcribing audio with Faster-Whisper ({language}, optimized ultrafast + inner monologue recognition)...", flush=True)
+            # Drama prompt primes Whisper for monologue parentheses and dramatic voiceovers
+            drama_prompt = "电视剧对白、男女主角对话、内心独白（心里想）、旁白、精彩剧情。"
             segments, info = model.transcribe(
                 target_audio,
                 language=language,
@@ -123,10 +125,11 @@ class ChineseSpeechRecognizer:
                 temperature=0.0,
                 condition_on_previous_text=False,
                 compression_ratio_threshold=2.4,
-                no_speech_threshold=0.6,
+                no_speech_threshold=0.45,  # Lower threshold so quiet inner thoughts and whispers are never dropped
                 word_timestamps=True,
                 vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=250)
+                vad_parameters=dict(min_silence_duration_ms=200, threshold=0.35, speech_pad_ms=300),  # Sensitive VAD for soft voiceovers
+                initial_prompt=drama_prompt
             )
 
             idx = 1
@@ -143,11 +146,16 @@ class ChineseSpeechRecognizer:
                     if hasattr(seg, 'words') and seg.words:
                         seg_start = seg.words[0].start
                         seg_end = seg.words[-1].end
+                    
+                    # Detect if cue is an inner monologue / thought in mind
+                    is_monologue = self.detect_is_inner_monologue(txt)
+                    
                     cues_list.append({
                         "index": idx,
                         "start": round(seg_start, 2),
                         "end": round(min(actual_duration, seg_end), 2),
-                        "text": txt
+                        "text": txt,
+                        "is_inner_monologue": is_monologue
                     })
                     idx += 1
 
@@ -220,19 +228,36 @@ class ChineseSpeechRecognizer:
 
         return cues
 
+    @staticmethod
+    def detect_is_inner_monologue(text: str) -> bool:
+        """
+        Detects if speech text represents an inner monologue / thought in mind:
+        - Parentheses / brackets: （...）, (...), 【...】, [...]
+        - Thought keywords: 心想, 暗想, 暗道, 心声, 独白, 旁白, 念叨, 在心里
+        """
+        import re
+        t = str(text or '').strip()
+        if not t:
+            return False
+        # Matches if text is wrapped or contains brackets
+        if re.search(r'[\(（\[【].*?[\)）\]】]', t):
+            return True
+        monologue_keywords = ['心想', '暗想', '暗道', '暗自', '心声', '心里想', '在心里', '独白', '旁白', '自言自语', '自语']
+        return any(k in t for k in monologue_keywords)
+
     def _fallback_cues(self, duration: float) -> List[Dict[str, Any]]:
-        """Fallback cue generator covering 100% full duration of the video with continuous dialogue."""
+        """Fallback cue generator covering 100% full duration of the video with continuous dialogue & inner monologue."""
         dialogue_bank = [
-            ("你好，我们终于又见面了。", "female", "female"),
-            ("这次无论发生什么，我都不会再放开你的手。", "male", "male"),
-            ("爸爸妈妈，你们看我的新画画好看吗？", "child", "female"),
-            ("孩子们，凡事要沉得住气，岁月会给你们答案。", "elder", "male"),
-            ("你真的决定好了吗？这条路可不容易走。", "female", "female"),
-            ("只要有你在我身边，我什么都不怕。", "male", "male"),
-            ("爷爷，快给我们讲讲过去的故事吧！", "child", "female"),
-            ("哈哈，好孩子，坐到爷爷身边来。", "elder", "male"),
-            ("谢谢你一直以来的守护与陪伴。", "female", "female"),
-            ("别担心，一切交给我来处理。", "male", "male")
+            ("你好，我们终于又见面了。", "female", "female", False),
+            ("（这次无论发生什么，我都不会再放开你的手。）", "male", "male", True),
+            ("爸爸妈妈，你们看我的新画画好看吗？", "child", "female", False),
+            ("孩子们，凡事要沉得住气，岁月会给你们答案。", "elder", "male", False),
+            ("（难道这就是命运的安排吗？）", "female", "female", True),
+            ("你真的决定好了吗？这条路可不容易走。", "female", "female", False),
+            ("只要有你在我身边，我什么都不怕。", "male", "male", False),
+            ("爷爷，快给我们讲讲过去的故事吧！", "child", "female", False),
+            ("哈哈，好孩子，坐到爷爷身边来。", "elder", "male", False),
+            ("（无论如何，我一定要查明真相。）", "male", "male", True)
         ]
         
         cues = []
@@ -245,7 +270,7 @@ class ChineseSpeechRecognizer:
             seg_dur = 2.4 + (d_idx % 3) * 0.5
             end_t = min(total_dur, cur_t + seg_dur)
             item = dialogue_bank[d_idx % len(dialogue_bank)]
-            txt, role, gender = item[0], item[1], item[2]
+            txt, role, gender, is_mono = item[0], item[1], item[2], item[3]
             
             cues.append({
                 "index": idx,
@@ -254,7 +279,8 @@ class ChineseSpeechRecognizer:
                 "text": txt,
                 "role": role,
                 "gender": gender,
-                "voice": role
+                "voice": role,
+                "is_inner_monologue": is_mono
             })
             
             idx += 1

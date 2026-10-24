@@ -126,6 +126,7 @@ const state = {
   voiceSpeed: 1.0,
   pitch: 0,
   duckLevel: 0.15,
+  monologueEchoEnabled: true,
   isProcessing: false
 };
 
@@ -1924,6 +1925,7 @@ function makeResizable(element) {
 // ══════════════════════════════════════════════════════════
 function _buildRenderOptions() {
   return {
+    monologue_echo: state.monologueEchoEnabled !== false,
     flip_horizontal: state.flipHorizontal,
     crop_percent: state.cropPercent,
     brightness: state.brightness,

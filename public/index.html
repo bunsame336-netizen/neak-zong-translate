@@ -1585,6 +1585,16 @@
             </div>
             <input type="range" min="0.05" max="0.30" step="0.05" value="0.15" class="cyber-slider" oninput="state.duckLevel = parseFloat(this.value); document.getElementById('ducking-val').innerText = Math.round(this.value * 100) + '%';">
           </div>
+        <!-- Inner Monologue Reverb Filter Switch -->
+        <div class="toggle-switch-wrap" style="margin-top: 4px; padding: 4px 8px; background: rgba(168, 85, 247, 0.08); border-radius: 6px; border: 1px solid rgba(168, 85, 247, 0.25);">
+          <div>
+            <div class="toggle-switch-label" style="font-size: 0.70rem; color: #d8b4fe; font-weight: 700;">💭 Echo ឈុតគិតក្នុងចិត្ត (Inner Monologue Reverb)</div>
+            <div style="font-size: 0.58rem; color: var(--text-muted);">បន្ថែមសំឡេងបន្ទរស្រាលៗ (Reverb/Echo) លើឈុតតួអង្គគិតក្នុងចិត្ត</div>
+          </div>
+          <label class="cyber-switch">
+            <input type="checkbox" id="toggle-monologue-echo" checked onchange="state.monologueEchoEnabled = this.checked;">
+            <span class="cyber-slider-switch"></span>
+          </label>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr auto; gap: 4px; margin-top: 3px;">

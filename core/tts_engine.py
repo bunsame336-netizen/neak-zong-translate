@@ -95,7 +95,12 @@ def synthesize_khmer_voice(
     if not text or not text.strip():
         text = "សូមស្វាគមន៍មកកាន់ នាគហ្សង បកប្រែ AI"
         
-    text_clean = text.strip()
+    import re
+    # Strip brackets/quotes for seamless natural inner thought speech
+    text_clean = re.sub(r'[\(（\[【\)）\]】“”"\'「」]', '', text.strip()).strip()
+    if not text_clean:
+        text_clean = text.strip()
+        
     v_type = str(voice_type or 'female').lower()
 
     # Dynamic Role Modulation for Multi-Character Dubbing
@@ -431,13 +436,23 @@ def generate_synced_cues_voiceover(
             else:
                 cue_v = voice_type
 
+            # Detect inner monologue flag
+            is_monologue = bool(cue.get('is_inner_monologue') or cue.get('is_monologue'))
+            if not is_monologue:
+                try:
+                    from .translator import detect_is_inner_monologue
+                    is_monologue = detect_is_inner_monologue(cue.get('text', ''), cue.get('text_km', ''))
+                except Exception:
+                    pass
+
             valid_items.append({
                 'idx': i,
                 'txt': txt,
                 'start_t': start_t,
                 'target_dur': target_dur,
                 'voice': cue_v,
-                'pitch_offset': pitch_offset
+                'pitch_offset': pitch_offset,
+                'is_inner_monologue': is_monologue
             })
 
         if not valid_items:
@@ -451,6 +466,8 @@ def generate_synced_cues_voiceover(
             target_dur = item['target_dur']
             cue_v = item['voice']
             cue_pitch = item.get('pitch_offset', 0)
+            is_mono = bool(item.get('is_inner_monologue'))
+            monologue_filter = "aecho=0.8:0.88:60|120:0.32|0.18,highpass=f=80,lowpass=f=7500"
 
             seg_mp3 = str(tmp_dir_p / f"cue_{idx:04d}.mp3")
             seg_raw = str(tmp_dir_p / f"cue_{idx:04d}.raw")
@@ -459,15 +476,16 @@ def generate_synced_cues_voiceover(
             if not ok or not os.path.exists(seg_mp3):
                 return None
 
-            # Convert to raw 24kHz 16-bit mono PCM
-            cmd_conv = [
-                ff, '-y',
-                '-i', seg_mp3,
+            # Convert to raw 24kHz 16-bit mono PCM (with dreamy inner monologue echo/reverb if character is thinking)
+            cmd_conv = [ff, '-y', '-i', seg_mp3]
+            if is_mono:
+                cmd_conv.extend(['-filter:a', monologue_filter])
+            cmd_conv.extend([
                 '-f', 's16le',
                 '-ar', str(sample_rate),
                 '-ac', '1',
                 seg_raw
-            ]
+            ])
             try:
                 res = subprocess.run(cmd_conv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
                 if res.returncode != 0 or not os.path.exists(seg_raw):
@@ -480,17 +498,18 @@ def generate_synced_cues_voiceover(
 
             actual_dur = (len(raw_bytes) // 2) / float(sample_rate)
 
-            # Strict Lip-Sync with FFmpeg atempo
+            # Strict Lip-Sync with FFmpeg atempo (preserving inner monologue echo)
             if abs(actual_dur - target_dur) > 0.04 and target_dur >= 0.20:
                 raw_tempo = actual_dur / target_dur
                 tempo = max(0.60, min(1.85, raw_tempo))
                 atempo_filter = _build_atempo_filter_chain(tempo)
+                full_filter = f"{atempo_filter},{monologue_filter}" if is_mono else atempo_filter
                 seg_stretched = str(tmp_dir_p / f"cue_{idx:04d}_stretched.raw")
                 cmd_stretch = [
                     ff, '-y',
                     '-threads', '4',
                     '-i', seg_mp3,
-                    '-filter:a', atempo_filter,
+                    '-filter:a', full_filter,
                     '-f', 's16le',
                     '-ar', str(sample_rate),
                     '-ac', '1',

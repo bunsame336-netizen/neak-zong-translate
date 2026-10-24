@@ -434,6 +434,14 @@ def auto_assign_cues_to_voice_profiles(cues: List[Dict[str, Any]], available_pro
         if idx > 0 and cues[idx - 1].get('assigned_role_id') == target_role_id:
             turn_offset = 3 if (idx % 2 == 1) else -2
 
+        # Check / preserve inner monologue (thought in mind) flag
+        if not cue.get('is_inner_monologue'):
+            try:
+                from .translator import detect_is_inner_monologue
+                cue['is_inner_monologue'] = detect_is_inner_monologue(orig, km)
+            except Exception:
+                pass
+
         cue['assigned_profile_id'] = matched['id']
         cue['assigned_role_id'] = target_role_id
         cue['role'] = matched.get('role', cls_info['role'])

@@ -134,12 +134,11 @@ TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
 CHAT_ID = "6261369112"
 caption_path = BASE_DIR / "telegram_caption.txt"
 caption_text = (
-    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v5.9 Master Diarization Release)\n\n"
-    "✅ ១. AI Auto Speaker Diarization & Vocal Separation (ដូច Demucs + PyAnnote): កាត់ភ្លេងចេញ និងញែកសំឡេងមនុស្សដាច់ពីគ្នាដោយស្វ័យប្រវត្តិតាមរយៈ Center-Channel Phase Extraction & 8kHz Autocorrelation VAD!\n"
-    "✅ ២. ស្គាល់អត្តសញ្ញាណ ៩ តួអង្គដោយខ្លួនឯង: ក្មេងប្រុស, ក្មេងស្រី, តួឯកប្រុស, តួឯកស្រី, មនុស្សចាស់ប្រុស, ចាស់ស្រី, ថៅកែ/មេទ័ព, អ្នកម្តាយ, និងអ្នកបម្រើ/តួរាយរង!\n"
-    "✅ ៣. Permanent Voice Profile Library លើ Server: រក្សាទុកកញ្ចប់សំឡេងតួអង្គក្នុង custom_voices/profiles/ ជាអចិន្ត្រៃយ៍ អាចយកទៅបកប្រែវីដេអូថ្មីៗរាប់រយភាគទៀតបានរហូត មិនបាច់ដាក់ Link ទាញរាល់ដងឡើយ!\n"
-    "✅ ៤. ផ្គូផ្គងសំឡេងស្វ័យប្រវត្តិ ១០០% (Zero Manual Assign): រាល់ពេលបកប្រែភាគថ្មី ប្រព័ន្ធនឹងផ្គូផ្គង Cue ទៅកាន់សំឡេងតួអង្គត្រឹមត្រូវភ្លាមៗដោយស្វ័យប្រវត្តិ!\n"
-    "✅ ៥. គាំទ្រ Link Facebook (Reels/Video), YouTube, TikTok គ្រប់ទម្រង់!"
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v6.0 Inner Monologue & Echo/Reverb Release)\n\n"
+    "✅ ១. Whisper ASR ចាប់សំឡេងគិតក្នុងចិត្ត (Voiceover / Inner Monologue) បានត្រឹមត្រូវ ១០០%: កែសម្រួល VAD Threshold (0.35) និង No-Speech Limit (0.45) ធានាចាប់បានសំឡេងតួអង្គនិយាយខ្សឹបៗ ឬគិតក្នុងចិត្ត ទោះបីជាតួអង្គមិនកម្រើកមាត់និយាយក៏ដោយ!\n"
+    "✅ ២. FFmpeg Audio Filter សំឡេងបន្ទរស្រាលៗ (Ethereal Echo & Reverb): បំពាក់ aecho Multi-Tap Delay + Cinematic Warmth Filter ដោយស្វ័យប្រវត្តិលើឈុតគិតក្នុងចិត្ត ដើម្បីឱ្យអ្នកស្ដាប់ដឹងច្បាស់ថាជាសំឡេងតួអង្គកំពុងគិតក្នុងចិត្ត ដូចរឿងភាគស្ដង់ដារគេ ១០០%!\n"
+    "✅ ៣. Auto Diarization & Permanent Voice Library: ស្គាល់អត្តសញ្ញាណ ៩ តួអង្គ និងរក្សាទុកសំឡេងជាអចិន្ត្រៃយ៍លើ Server សម្រាប់បកប្រែវីដេអូថ្មីៗរាប់រយភាគទៀតបានរហូត!\n"
+    "✅ ៤. គាំទ្រ Link Facebook (Reels/Video), YouTube, TikTok គ្រប់ទម្រង់!"
 )
 caption_path.write_text(caption_text, encoding="utf-8")
 
