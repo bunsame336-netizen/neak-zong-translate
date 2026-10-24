@@ -1249,81 +1249,66 @@ function updateBlurBox() {
   const vp = document.getElementById('video-viewport');
   const video = document.getElementById('previewVideo');
   const blurBox = document.getElementById('blur-overlay-box');
+  const vp = document.getElementById('video-viewport') || (blurBox ? blurBox.parentElement : null);
   if (!blurBox) return;
 
   let vidW = 240;
   let vidH = 400;
 
-  if (video && video.clientWidth > 0) {
-    vidW = video.clientWidth;
-    vidH = video.clientHeight;
-  } else if (vp && vp.clientWidth > 0) {
+  if (vp && vp.clientWidth > 0) {
     vidW = vp.clientWidth;
     vidH = vp.clientHeight;
+  } else if (video && video.clientWidth > 0) {
+    vidW = video.clientWidth;
+    vidH = video.clientHeight;
   } else if (blurBox.parentElement && blurBox.parentElement.clientWidth > 0) {
     vidW = blurBox.parentElement.clientWidth;
     vidH = blurBox.parentElement.clientHeight;
   }
 
-  // Strict constraint: max-width 100% of video stage
-  blurBox.style.maxWidth = vidW + 'px';
-  blurBox.style.maxHeight = vidH + 'px';
-  blurBox.style.boxSizing = 'border-box';
+  // Ensure parent container strictly clips any potential overflow
+  if (vp) vp.style.overflow = 'hidden';
+  if (blurBox.parentElement) blurBox.parentElement.style.overflow = 'hidden';
 
   const wSlider = document.getElementById('blurWidthSlider') || document.getElementById('blur-w-slider');
   const hSlider = document.getElementById('blurHeightSlider') || document.getElementById('blur-h-slider');
   const xSlider = document.getElementById('blurXSlider') || document.getElementById('blur-x-slider');
   const ySlider = document.getElementById('blurYSlider') || document.getElementById('blur-y-slider');
 
+  let x = parseInt(xSlider?.value || (state.blurMask && state.blurMask.x) || 10);
+  let y = parseInt(ySlider?.value || (state.blurMask && state.blurMask.y) || 10);
+  x = Math.max(0, Math.min(x, vidW - 20));
+  y = Math.max(0, Math.min(y, vidH - 15));
+
+  const maxAllowedW = Math.max(20, vidW - x);
+  const maxAllowedH = Math.max(15, vidH - y);
+
   if (wSlider) {
     wSlider.max = vidW;
-    if (parseInt(wSlider.value) > vidW) wSlider.value = vidW;
-  }
-  if (document.getElementById('blurWidthSlider')) {
-    document.getElementById('blurWidthSlider').max = vidW;
   }
   if (hSlider) {
     hSlider.max = vidH;
-    if (parseInt(hSlider.value) > vidH) hSlider.value = vidH;
   }
 
-  let w = parseInt(wSlider?.value || 130);
-  let h = parseInt(hSlider?.value || 45);
+  let w = parseInt(wSlider?.value || (state.blurMask && state.blurMask.w) || 130);
+  let h = parseInt(hSlider?.value || (state.blurMask && state.blurMask.h) || 45);
 
-  w = Math.max(20, Math.min(w, vidW));
-  h = Math.max(15, Math.min(h, vidH));
+  // Hard Clamp: w can NEVER exceed (vidW - x), ensuring 0px leak beyond video edge
+  w = Math.max(20, Math.min(w, maxAllowedW));
+  h = Math.max(15, Math.min(h, maxAllowedH));
 
-  let x = parseInt(xSlider?.value || 0);
-  let y = parseInt(ySlider?.value || 0);
-
-  // Clamping: x + w must NEVER exceed vidW (Strict 9:16 Video Frame Containment)
-  if (x + w > vidW) {
-    x = Math.max(0, vidW - w);
-    if (xSlider) xSlider.value = x;
-    const xAlt = document.getElementById('blur-x-slider');
-    if (xAlt) xAlt.value = x;
-  }
-  if (y + h > vidH) {
-    y = Math.max(0, vidH - h);
-    if (ySlider) ySlider.value = y;
-    const yAlt = document.getElementById('blur-y-slider');
-    if (yAlt) yAlt.value = y;
-  }
-
-  if (xSlider) {
-    const maxX = Math.max(0, vidW - w);
-    xSlider.max = maxX;
-  }
-  if (ySlider) {
-    const maxY = Math.max(0, vidH - h);
-    ySlider.max = maxY;
-  }
+  if (xSlider) xSlider.max = Math.max(0, vidW - w);
+  if (ySlider) ySlider.max = Math.max(0, vidH - h);
 
   // Apply strictly bounded dimensions:
   blurBox.style.width = w + 'px';
   blurBox.style.height = h + 'px';
+  blurBox.style.maxWidth = `${maxAllowedW}px`;
+  blurBox.style.maxHeight = `${maxAllowedH}px`;
   blurBox.style.left = x + 'px';
   blurBox.style.top = y + 'px';
+  blurBox.style.boxSizing = 'border-box';
+  blurBox.style.overflow = 'hidden';
 
   state.blurMask.w = w;
   state.blurMask.h = h;
@@ -1455,6 +1440,7 @@ function startSponsorCycle() {
 
   sponsorEl.style.display = 'flex';
   sponsorEl.classList.add('active-visible');
+  initSponsorRotator();
 
   // Trigger Dynamic Unroll Open animation (Scale-X Expand & Glow)
   bar.classList.remove('sponsor-exiting');
@@ -1558,8 +1544,9 @@ function updateSponsorContent() {
   const sponsorEl = document.getElementById('sponsor-overlay-element') || sponsorElement;
   if (sponsorEl) {
     sponsorEl.style.display = state.sponsor.enabled ? 'flex' : 'none';
-    sponsorEl.style.maxWidth = '94%';
-    sponsorEl.style.width = '94%';
+    sponsorEl.style.maxWidth = '90%';
+    sponsorEl.style.width = '90%';
+    sponsorEl.style.minWidth = '90%';
     sponsorEl.style.boxSizing = 'border-box';
     sponsorEl.style.left = `${xPercent}%`;
     sponsorEl.style.top = `${yPercent}%`;
@@ -1568,6 +1555,40 @@ function updateSponsorContent() {
     sponsorEl.style.transform = 'translate(-50%, -50%)';
   }
 }
+
+// ── Dynamic 3-second Sponsor Text Rotator Loop ────
+let sponsorRotatorInterval = null;
+let currentSponsorPhraseIndex = 0;
+
+function initSponsorRotator() {
+  if (sponsorRotatorInterval) clearInterval(sponsorRotatorInterval);
+  const phrases = [
+    document.getElementById('sponsor-phrase-1'),
+    document.getElementById('sponsor-phrase-2'),
+    document.getElementById('sponsor-phrase-3')
+  ].filter(Boolean);
+
+  if (phrases.length <= 1) return;
+
+  const animClasses = ['pop-in', 'slide-in', 'zoom-in'];
+
+  sponsorRotatorInterval = setInterval(() => {
+    const sponsorEl = document.getElementById('sponsor-overlay-element') || sponsorElement;
+    if (!sponsorEl || sponsorEl.style.display === 'none' || !sponsorEl.classList.contains('active-visible')) {
+      return;
+    }
+    phrases.forEach((p) => {
+      p.classList.remove('active', 'pop-in', 'slide-in', 'zoom-in');
+    });
+    currentSponsorPhraseIndex = (currentSponsorPhraseIndex + 1) % phrases.length;
+    const nextPhrase = phrases[currentSponsorPhraseIndex];
+    if (nextPhrase) {
+      const anim = animClasses[currentSponsorPhraseIndex % animClasses.length];
+      nextPhrase.classList.add('active', anim);
+    }
+  }, 3000);
+}
+window.initSponsorRotator = initSponsorRotator;
 
 function setSponsorPosition(pos) {
   state.sponsor.position = pos;
@@ -2725,13 +2746,15 @@ window.loadCustomVoices = loadCustomVoices;
 window.handleCustomVoiceUpload = handleCustomVoiceUpload;
 window.downloadVoiceFromUrl = downloadVoiceFromUrl;
 
-// Ensure studio tabs respond instantly to touch and click
+// Ensure studio tabs and rotator respond instantly
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     initStudioTabs();
     loadCustomVoices();
+    initSponsorRotator();
   });
 } else {
   initStudioTabs();
   loadCustomVoices();
+  initSponsorRotator();
 }

@@ -134,11 +134,11 @@ TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
 CHAT_ID = "6261369112"
 caption_path = BASE_DIR / "telegram_caption.txt"
 caption_text = (
-    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v6.0 Inner Monologue & Echo/Reverb Release)\n\n"
-    "✅ ១. Whisper ASR ចាប់សំឡេងគិតក្នុងចិត្ត (Voiceover / Inner Monologue) បានត្រឹមត្រូវ ១០០%: កែសម្រួល VAD Threshold (0.35) និង No-Speech Limit (0.45) ធានាចាប់បានសំឡេងតួអង្គនិយាយខ្សឹបៗ ឬគិតក្នុងចិត្ត ទោះបីជាតួអង្គមិនកម្រើកមាត់និយាយក៏ដោយ!\n"
-    "✅ ២. FFmpeg Audio Filter សំឡេងបន្ទរស្រាលៗ (Ethereal Echo & Reverb): បំពាក់ aecho Multi-Tap Delay + Cinematic Warmth Filter ដោយស្វ័យប្រវត្តិលើឈុតគិតក្នុងចិត្ត ដើម្បីឱ្យអ្នកស្ដាប់ដឹងច្បាស់ថាជាសំឡេងតួអង្គកំពុងគិតក្នុងចិត្ត ដូចរឿងភាគស្ដង់ដារគេ ១០០%!\n"
-    "✅ ៣. Auto Diarization & Permanent Voice Library: ស្គាល់អត្តសញ្ញាណ ៩ តួអង្គ និងរក្សាទុកសំឡេងជាអចិន្ត្រៃយ៍លើ Server សម្រាប់បកប្រែវីដេអូថ្មីៗរាប់រយភាគទៀតបានរហូត!\n"
-    "✅ ៤. គាំទ្រ Link Facebook (Reels/Video), YouTube, TikTok គ្រប់ទម្រង់!"
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v23.0 Final Release)\n\n"
+    "✅ ១. ជួសជុល API ទាញ Link Facebook/YouTube/TikTok: គាំទ្រ yt-dlp ទាញសំឡេង Facebook Video/Reels រលូន ១០០% និងបើក CORS ពេញលេញ!\n"
+    "✅ ២. ទប់ Blur Box កុំឱ្យរីកធ្លាយចេញក្រៅវីដេអូ: កំហិត overflow: hidden !important; និង max-width: 100% !important; រួមទាំង JS hard clamping ធានាមិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
+    "✅ ៣. កែផ្ទាំង Sponsor លាតស្មើ ៩០% នៃបាតវីដេអូ: បង្ហាញអក្សរ និងលេខទូរសព្ទពេញៗភ្នែក មិនកន្ទ្រិច + Dynamic Text Animation Loop ឆ្លាស់ ៣ ឃ្លា (Pop-in, Slide-up, Zoom-in) រៀងរាល់ 3 វិនាទីម្តង ជាមួយពន្លឺ Shimmer Glow Sweep រស់រវើក!\n"
+    "✅ ៤. ដោះស្រាយបញ្ហាបកប្រែគាំងងាប់ត្រឹម ៩៨%: កែសម្រួល subprocess.run buffer deadlock ប្រើ Popen communicate timeout=60 និងលុប apad=pad_dur=1000 ចោល ធានា Render ចប់សព្វគ្រប់ក្រោម ១ នាទី!"
 )
 caption_path.write_text(caption_text, encoding="utf-8")
 

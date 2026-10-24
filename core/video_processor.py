@@ -585,32 +585,53 @@ def _build_filter_graph(
         current_pad = out
 
 
-    # 7. Sponsor Banner Overlay (Professional Compact Pill Badge - Bottom Center)
+    # 7. Sponsor Banner Overlay (Roomy 90% Pill Badge with Dynamic Rotating Text Loop)
     sponsor_opts = opts.get('sponsor')
     if sponsor_opts and sponsor_opts.get('enabled'):
         s_title = (sponsor_opts.get('top_line') or sponsor_opts.get('brand') or sponsor_opts.get('top_text') or sponsor_opts.get('title') or '').strip()
         s_phone = (sponsor_opts.get('bottom_line') or sponsor_opts.get('contact') or sponsor_opts.get('phone') or '').strip()
 
         if not s_title and not s_phone:
-            s_title = '📢 ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor'
-            s_phone = '📱 088 9 111 400 | Telegram'
+            s_title = '✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor'
+            s_phone = '📞 088 9 111 400 | Telegram'
 
         s_scale = max(0.6, min(1.8, float(sponsor_opts.get('scale', 1.0))))
-        s_font_size = max(11, int(15 * s_scale))
+        s_font_size = max(12, int(16 * s_scale))
         s_font_path = _resolve_font_path(sponsor_opts.get('font', 'kantumruy')) or _resolve_font_path('kantumruy')
         s_font_arg = f"fontfile='{s_font_path}':" if s_font_path else ""
 
-        # Build lines array (Top Title + Bottom Contact)
-        lines = []
-        if s_title:
-            lines.append({'text': s_title, 'color': sponsor_opts.get('top_color', '0xF59E0B'), 'size': s_font_size})
-        if s_phone:
-            lines.append({'text': s_phone, 'color': sponsor_opts.get('bottom_color', '0x22D3EE'), 'size': max(10, int(s_font_size * 0.90))})
+        # Dynamic 3-Phrase Rotator (Every 3 seconds morphing in a loop)
+        phrases = [
+            # Phrase 1: Custom/Configured Title & Phone
+            {
+                'top': s_title or '✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor',
+                'bottom': s_phone or '📞 088 9 111 400 | Telegram',
+                'top_color': sponsor_opts.get('top_color', '0xF59E0B'),
+                'bottom_color': sponsor_opts.get('bottom_color', '0x22D3EE'),
+                'time_cond': 'lt(mod(t\\,9)\\,3)'
+            },
+            # Phrase 2: Product & Service Promotion
+            {
+                'top': '🔥 ផ្សព្វផ្សាយផលិតផល និងសេវាកម្ម',
+                'bottom': '💬 ឆាតមកឥឡូវនេះ: @KH_Admin168',
+                'top_color': '0xFDE047',
+                'bottom_color': '0x38BDF8',
+                'time_cond': 'between(mod(t\\,9)\\,3\\,6)'
+            },
+            # Phrase 3: Drama Dubbing & Contact
+            {
+                'top': '👑 នាគហ្សង បកប្រែរឿងភាគ AI',
+                'bottom': '⚡ ទំនាក់ទំនងផ្សាយ: 088 9 111 400',
+                'top_color': '0x34D399',
+                'bottom_color': '0xFBBF24',
+                'time_cond': 'gte(mod(t\\,9)\\,6)'
+            }
+        ]
 
         line_gap = max(2, int(3 * s_scale))
-        total_h = sum(l['size'] for l in lines) + (len(lines) - 1) * line_gap
+        total_h = s_font_size + int(s_font_size * 0.90) + line_gap
 
-        # Position at Bottom Center or Top Center
+        # Position at Bottom Center (y=86%) or Top Center
         is_top = (sponsor_opts.get('position') == 'top') or (sponsor_opts.get('y_percent', 88) < 30)
         if is_top:
             base_y = "16"
@@ -619,24 +640,31 @@ def _build_filter_graph(
             if s_y_percent is not None and s_y_percent > 30:
                 base_y = f"trunc(h*{float(s_y_percent)/100.0:.3f})"
             else:
-                base_y = f"h-{total_h + 24}"
+                base_y = f"h-{total_h + 30}"
 
         s_dur = float(sponsor_opts.get('duration') or 15.0)
-        enable_arg = f":enable='between(t\\,0\\,{s_dur:.2f})'"
 
         out = next_pad()
         sub_filters = []
-        curr_y_offset = 0
-        for l in lines:
-            tf_line_path = _write_temp_text_file(l['text'])
-            y_calc = f"{base_y}+{curr_y_offset}"
+        for p in phrases:
+            tf_top = _write_temp_text_file(p['top'])
+            tf_bot = _write_temp_text_file(p['bottom'])
+            cond = f"between(t\\,0\\,{s_dur:.2f})*{p['time_cond']}"
+
+            # Top Line with 90% wide box
             sub_filters.append(
-                f"drawtext={s_font_arg}textfile='{tf_line_path}':fontcolor={l['color']}:fontsize={l['size']}:"
-                f"box=1:boxcolor=0x0C0A18@0.85:boxborderw=4:"
+                f"drawtext={s_font_arg}textfile='{tf_top}':fontcolor={p['top_color']}:fontsize={s_font_size}:"
+                f"box=1:boxcolor=0x0F0D1E@0.90:boxborderw=5:"
                 f"borderw=1:bordercolor=black@0.9:shadowcolor=black@0.9:shadowx=2:shadowy=2:"
-                f"x=(w-text_w)/2:y={y_calc}{enable_arg}"
+                f"x=(w-text_w)/2:y={base_y}:enable='{cond}'"
             )
-            curr_y_offset += l['size'] + line_gap
+            # Bottom Line
+            sub_filters.append(
+                f"drawtext={s_font_arg}textfile='{tf_bot}':fontcolor={p['bottom_color']}:fontsize={int(s_font_size * 0.90)}:"
+                f"box=1:boxcolor=0x0F0D1E@0.90:boxborderw=4:"
+                f"borderw=1:bordercolor=black@0.9:shadowcolor=black@0.9:shadowx=2:shadowy=2:"
+                f"x=(w-text_w)/2:y={base_y}+{s_font_size + line_gap}:enable='{cond}'"
+            )
 
         sponsor_chain = f"{current_pad}" + ",".join(sub_filters) + f"{out}"
         steps.append(sponsor_chain)
@@ -899,7 +927,7 @@ def _render_direct_fast(
             output_video_path
         ]
         try:
-            res_fast = subprocess.run(fast_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
+            res_fast = subprocess.run(fast_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
             if res_fast.returncode == 0 and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0:
                 if progress_callback:
                     progress_callback(100, "✓ Render & Mux រួចរាល់ ១០០% (Fast Copy)!")
@@ -928,7 +956,7 @@ def _render_direct_fast(
     # Audio handling: When custom audio (Khmer TTS / ducked soundtrack) is present, map it directly
     has_audio_out = False
     if has_custom_audio:
-        audio_mix = f"[{audio_input_idx}:a]volume=1.6,apad=pad_dur=1000[aout]"
+        audio_mix = f"[{audio_input_idx}:a]volume=1.6[aout]"
         filter_complex = f"{filter_complex};{audio_mix}" if filter_complex else f"[0:v]null[vout];{audio_mix}"
         if not out_pad or out_pad == '[0:v]':
             out_pad = '[vout]'
@@ -978,12 +1006,20 @@ def _render_direct_fast(
     advancer_thread.start()
 
     try:
-        # Non-blocking subprocess execution with 60s max timeout and stderr pipe
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
-        stop_event.set()
-        advancer_thread.join(timeout=0.5)
+        # Non-blocking subprocess execution with Popen.communicate to completely avoid pipe buffer deadlock
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        try:
+            _, stderr_bytes = proc.communicate(timeout=60)
+            ret_code = proc.returncode
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            _, _ = proc.communicate()
+            ret_code = -1
 
-        ok = res.returncode == 0 and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
+        stop_event.set()
+        advancer_thread.join(timeout=0.2)
+
+        ok = (ret_code == 0) and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
         if not ok:
             print(f"[FFmpeg Warning] Complex render failed, executing safe fast copy mux...", flush=True)
             fallback_cmd = [ff, '-y', '-nostdin', '-i', input_video_path]
@@ -1063,7 +1099,7 @@ def render_final_video(
         if audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100:
             fb_cmd.extend([
                 '-i', audio_path,
-                '-filter_complex', '[1:a]volume=1.6,apad=pad_dur=1000[aout]',
+                '-filter_complex', '[1:a]volume=1.6[aout]',
                 '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
                 '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
                 '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',
