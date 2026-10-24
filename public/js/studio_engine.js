@@ -138,7 +138,7 @@ if (previewVideo) {
 const videoViewport = document.getElementById('video-viewport');
 const videoOverlayLayer = document.getElementById('video-overlay-layer');
 
-const blurBox = document.getElementById('blur-overlay-box');
+const blurBox = document.getElementById('blur-box-element') || document.getElementById('blur-overlay-box');
 const logoElement = document.getElementById('logo-overlay-element');
 const textElement = document.getElementById('text-overlay-element');
 const marqueeElement = document.getElementById('marquee-overlay-element');
@@ -915,16 +915,21 @@ async function triggerKhmerTts() {
 // ══════════════════════════════════════════════════════════
 function toggleBlurOverlay(enabled) {
   state.blurMask.enabled = enabled;
-  if (blurBox) {
-    blurBox.classList.toggle('active-visible', enabled);
-    blurBox.style.display = enabled ? 'block' : 'none';
+  const blur = document.getElementById('blur-box-element') || document.getElementById('blur-overlay-box') || blurBox;
+  if (blur) {
+    blur.classList.toggle('active-visible', enabled);
+    blur.style.display = enabled ? 'block' : 'none';
+    if (enabled) {
+      blur.style.visibility = 'visible';
+      blur.style.opacity = '1';
+    }
   }
   const toggle = document.getElementById('toggle-blur');
   if (toggle && toggle.checked !== enabled) toggle.checked = enabled;
 
   if (enabled) {
     centerBlurBox();
-    updateBlurBoxLimits();
+    updateBlurBox();
   }
   showToast(enabled ? '✓ បានបើកផ្ទាំងព្រិលចំកណ្តាលវីដេអូ (Center Blur Mask)' : 'បានបិទផ្ទាំងព្រិល');
 }
@@ -1233,7 +1238,7 @@ function centerBlurBox() {
   if (xVal) xVal.innerText = `${centerX}px`;
   if (yVal) yVal.innerText = `${centerY}px`;
 
-  const blurOverlayBox = document.getElementById('blur-overlay-box') || blurBox;
+  const blurOverlayBox = document.getElementById('blur-box-element') || document.getElementById('blur-overlay-box') || blurBox;
   if (blurOverlayBox) {
     blurOverlayBox.style.left = `${centerX}px`;
     blurOverlayBox.style.top = `${centerY}px`;
@@ -1255,8 +1260,14 @@ function updateBlurBox() {
   let vidH = (video && video.clientHeight > 0) ? video.clientHeight : (vp && vp.clientHeight > 0 ? vp.clientHeight : 400);
 
   // Ensure parent container strictly clips any potential overflow
-  if (vp) vp.style.overflow = 'hidden';
-  if (blurBox.parentElement) blurBox.parentElement.style.overflow = 'hidden';
+  if (vp) {
+    vp.style.overflow = 'hidden';
+    vp.style.position = 'relative';
+  }
+  if (blurBox.parentElement) {
+    blurBox.parentElement.style.overflow = 'hidden';
+    blurBox.parentElement.style.position = 'relative';
+  }
 
   const wSlider = document.getElementById('blurWidthSlider') || document.getElementById('blur-w-slider');
   const hSlider = document.getElementById('blurHeightSlider') || document.getElementById('blur-h-slider');
@@ -1428,6 +1439,8 @@ function startSponsorCycle() {
 
   sponsorEl.style.display = 'flex';
   sponsorEl.classList.add('active-visible');
+  sponsorEl.style.visibility = 'visible';
+  sponsorEl.style.opacity = '1';
   initSponsorRotator();
 
   // Trigger Dynamic Unroll Open animation (Scale-X Expand & Glow)
@@ -1482,6 +1495,10 @@ function toggleSponsorOverlay(enabled) {
   if (sponsorEl) {
     sponsorEl.classList.toggle('active-visible', enabled);
     sponsorEl.style.display = enabled ? 'flex' : 'none';
+    if (enabled) {
+      sponsorEl.style.visibility = 'visible';
+      sponsorEl.style.opacity = '1';
+    }
   }
   updateSponsorContent();
   if (enabled) {

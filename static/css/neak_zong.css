@@ -519,6 +519,7 @@ header.app-header {
 }
 
 /* 1. Blur Box (Horizontal Rectangle for corner Watermark/Logo) */
+#blur-box-element,
 #blur-overlay-box {
   width: 140px;
   height: 45px;
@@ -1559,9 +1560,12 @@ video::-webkit-media-controls {
 /* ══════════════════════════════════════════════════════════════
    ⚡ CRITICAL MOBILE VIEWPORT FIX: PIN STICKY VIDEO & SCROLL SETTINGS
 ══════════════════════════════════════════════════════════════ */
-.video-preview-wrapper, #video-stage-container, #video-preview-wrapper {
+.video-preview-wrapper, #video-stage-container, #video-preview-wrapper,
+.video-stage-viewport, #video-viewport, .video-overlay-layer, .video-stage-card {
   position: relative !important;
   overflow: hidden !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
   top: 0px !important;
   z-index: 9999 !important;
   background: #000 !important;
@@ -1574,81 +1578,59 @@ video::-webkit-media-controls {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   ⚡ BOUND BLUR BOX & OVERLAYS TO VIDEO CONTAINER
+   ⚡ BOUND BLUR BOX & OVERLAYS STRICTLY TO VIDEO CONTAINER
 ══════════════════════════════════════════════════════════════ */
-#blur-box-element, #blur-overlay-box, .blur-mask, #blur-box, #sponsor-overlay-element, .interactive-overlay {
-  max-width: 100% !important;
-  max-height: 100% !important;
-  box-sizing: border-box !important;
+.video-preview-wrapper, #video-preview-wrapper,
+.video-stage-card, #video-stage-container,
+.video-stage-viewport, #video-viewport,
+.video-overlay-layer, #video-overlay-layer {
+  position: relative !important;
   overflow: hidden !important;
 }
 
-/* ══════════════════════════════════════════════════════════════
-   ⚡ DYNAMIC UNROLL & ROLL-UP SPONSOR ANIMATION WITH TEXT GLOW
-══════════════════════════════════════════════════════════════ */
-@keyframes sponsor-unroll-open {
-  0% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
+#blur-box-element, #blur-overlay-box, .blur-mask, #blur-box,
+#sponsor-overlay-element, .interactive-overlay {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  box-sizing: border-box !important;
 }
 
-@keyframes sponsor-rollup-close {
-  0% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
+#blur-box-element, #blur-overlay-box {
+  display: none;
+  position: absolute !important;
+  overflow: hidden !important;
 }
 
-.sponsor-banner-bar {
-  transform-origin: center center !important;
-  will-change: transform, opacity !important;
+#blur-box-element.active-visible, #blur-overlay-box.active-visible {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
-
-.sponsor-banner-bar.sponsor-entering {
-  animation: sponsor-unroll-open 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-}
-
-.sponsor-banner-bar.sponsor-exiting {
-  animation: sponsor-rollup-close 0.55s cubic-bezier(0.7, 0, 0.84, 0) forwards !important;
-}
-
-.sponsor-top-tag, #sponsor-top-tag {
-  animation: text-glow-pulse 2s infinite ease-in-out !important;
-}
-
-@keyframes text-glow-pulse {
-  0%, 100% {
-    text-shadow: 0 0 6px rgba(245, 158, 11, 0.6), 0 0 12px rgba(245, 158, 11, 0.3);
-  }
-  50% {
-    text-shadow: 0 0 14px rgba(245, 158, 11, 0.95), 0 0 22px rgba(251, 191, 36, 0.85), 0 0 30px rgba(34, 211, 238, 0.55);
-  }
-}
-
 
 /* ══════════════════════════════════════════════════════════════
-   ⚡ ROOMY SPONSOR BANNER & SMOOTH UNROLL MOTION
+   ⚡ 90% ROOMY DYNAMIC SPONSOR BANNER & TEXT ROTATOR
 ══════════════════════════════════════════════════════════════ */
 #sponsor-overlay-element {
-  max-width: 95% !important;
-  width: 95% !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 86% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 90% !important;
+  max-width: 90% !important;
+  min-width: 90% !important;
   box-sizing: border-box !important;
   margin: 0 auto !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
   display: none;
   justify-content: center !important;
   align-items: center !important;
   z-index: 25 !important;
+  overflow: hidden !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 #sponsor-box, .sponsor-container, .sponsor-banner-bar {
@@ -1661,10 +1643,66 @@ video::-webkit-media-controls {
   will-change: transform, opacity !important;
 }
 
-#sponsor-box.sponsor-entering, .sponsor-container.sponsor-entering, .sponsor-banner-bar.sponsor-entering {
-  animation: sponsor-unroll-open 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+.sponsor-text-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  text-align: left !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  height: 38px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  z-index: 2 !important;
 }
 
-#sponsor-box.sponsor-exiting, .sponsor-container.sponsor-exiting, .sponsor-banner-bar.sponsor-exiting {
-  animation: sponsor-rollup-close 0.5s ease-in forwards !important;
+.sponsor-phrase {
+  display: none;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  white-space: nowrap !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+}
+
+.sponsor-phrase.pop-in {
+  animation: phrasePopIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.sponsor-phrase.slide-in {
+  animation: phraseSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.sponsor-phrase.zoom-in {
+  animation: phraseZoomIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes phrasePopIn {
+  0% { opacity: 0; transform: scale(0.88); filter: blur(2px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+}
+
+@keyframes phraseSlideUp {
+  0% { opacity: 0; transform: translateY(10px); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0px); }
+}
+
+@keyframes phraseZoomIn {
+  0% { opacity: 0; transform: scale(1.10); filter: blur(2px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+}
+
+@keyframes text-glow-pulse {
+  0%, 100% {
+    text-shadow: 0 0 6px rgba(245, 158, 11, 0.6), 0 0 12px rgba(245, 158, 11, 0.3);
+  }
+  50% {
+    text-shadow: 0 0 14px rgba(245, 158, 11, 0.95), 0 0 22px rgba(251, 191, 36, 0.85), 0 0 30px rgba(34, 211, 238, 0.55);
+  }
 }

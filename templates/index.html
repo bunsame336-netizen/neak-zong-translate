@@ -140,14 +140,16 @@
       outline: none !important;
     }
 
-    /* ⚡ REFINED SPONSOR (GOLD RIBBON & BADGE, METALLIC SHIMMER, NO TEXT CUTOFF) */
+    /* ⚡ REFINED SPONSOR (90% ROOMY GOLD RIBBON & BADGE, METALLIC SHIMMER) */
     #sponsor-overlay-element {
       position: absolute !important;
       left: 50% !important;
-      top: 88% !important;
+      top: 86% !important;
       transform: translate(-50%, -50%) !important;
-      width: 94% !important;
-      max-width: 94% !important;
+      width: 90% !important;
+      max-width: 90% !important;
+      min-width: 90% !important;
+      margin: 0 auto !important;
       display: none;
       justify-content: center !important;
       align-items: center !important;
@@ -890,7 +892,7 @@
           <div class="video-overlay-layer" id="video-overlay-layer">
 
             <!-- 1. Blur Mask Box -->
-            <div class="interactive-overlay" id="blur-overlay-box">
+            <div class="interactive-overlay blur-mask" id="blur-box-element">
               <div class="resizer-handle nw"></div>
               <div class="resizer-handle ne"></div>
               <div class="resizer-handle sw"></div>
@@ -920,16 +922,26 @@
               </div>
             </div>
 
-            <!-- 5. Custom Sponsor Banner Overlay (Gold Ribbon & Badge) - Default: OFF -->
+            <!-- 5. Custom Sponsor Banner Overlay (90% Roomy Dynamic Rotator) - Default: OFF -->
             <div class="interactive-overlay sponsor-container" id="sponsor-overlay-element" style="display: none;">
               <div class="sponsor-banner-bar gold-ribbon" id="sponsor-banner-bar">
                 <div class="sponsor-shimmer-sweep"></div>
                 <div class="sponsor-badge-col">
                   <span class="sponsor-badge-icon">👑</span>
                 </div>
-                <div class="sponsor-text-col">
-                  <div class="sponsor-top-tag" id="sponsor-top-tag">✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor</div>
-                  <div class="sponsor-bottom-tag" id="sponsor-bottom-tag">📞 088 9 111 400 | Telegram</div>
+                <div class="sponsor-text-col" id="sponsor-rotator-col">
+                  <div class="sponsor-phrase sponsor-phrase-1 active" id="sponsor-phrase-1">
+                    <div class="sponsor-top-tag" id="sponsor-top-tag">✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor</div>
+                    <div class="sponsor-bottom-tag" id="sponsor-bottom-tag">📞 088 9 111 400 | Telegram</div>
+                  </div>
+                  <div class="sponsor-phrase sponsor-phrase-2" id="sponsor-phrase-2">
+                    <div class="sponsor-top-tag">🔥 ផ្សព្វផ្សាយផលិតផល និងសេវាកម្ម</div>
+                    <div class="sponsor-bottom-tag">💬 ឆាតមកឥឡូវនេះ: @KH_Admin168</div>
+                  </div>
+                  <div class="sponsor-phrase sponsor-phrase-3" id="sponsor-phrase-3">
+                    <div class="sponsor-top-tag">👑 នាគហ្សង បកប្រែរឿងភាគ AI</div>
+                    <div class="sponsor-bottom-tag">⚡ ទំនាក់ទំនងផ្សាយ: 088 9 111 400</div>
+                  </div>
                 </div>
               </div>
             </div>

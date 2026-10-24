@@ -134,11 +134,10 @@ TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
 CHAT_ID = "6261369112"
 caption_path = BASE_DIR / "telegram_caption.txt"
 caption_text = (
-    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v24.0 Clean Syntax & Dynamic Blur Release)\n\n"
-    "✅ ១. លុបបន្ទាត់ 1252 ជាន់គ្នា (Duplicate const vp): បាត់ Syntax Error ក្រហម និងដើរ Javascript រលូន ១០០%!\n"
-    "✅ ២. កែសម្រួល vidW និង vidH: ប្រើ Dynamic Client Dimensions (video.clientWidth / clientHeight) ជំនួសលេខងាប់ 240/400 ធានា Blur Box មិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
-    "✅ ៣. ផ្ទាំង Sponsor លាតស្មើ ៩០% នៃបាតវីដេអូ + Dynamic Text Loop ឆ្លាស់ ៣ ឃ្លា (Pop-in, Slide-up, Zoom-in) រៀងរាល់ 3s និងពន្លឺ Shimmer Sweep!\n"
-    "✅ ៤. ជួសជុល API ទាញ Link Facebook Video/Reels រលូន និងដោះស្រាយ Render FFmpeg ៩៨% ក្រោម ១ នាទី!"
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v25.0 Overlays & Zero-Deadlock Release)\n\n"
+    "✅ ១. មុខងារ Blur និង Sponsor ដើរឡើងវិញ ១០០%: កែសម្រួល add/remove class .active-visible លើ #blur-box-element និង #sponsor-overlay-element ធានាពេលចុចបើកគឺលោតបង្ហាញខ្លួនលើវីដេអូភ្លាមៗ!\n"
+    "✅ ២. ទប់ទំហំ Blur និង Sponsor កុំឱ្យធ្លាយ: ដាក់ overflow: hidden !important; position: relative !important; លើ container ព្រមទាំង max-width: 100% និង max-height: 100% លើ Blur និង Sponsor មិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
+    "✅ ៣. ដោះស្រាយគាំងងាប់ ៩៨%: ក្នុង video_processor.py ដាក់ subprocess.run(fast_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60) បំបាត់ Pipe Buffer Deadlock ធានា Render ចប់ក្រោម ១ នាទី!"
 )
 caption_path.write_text(caption_text, encoding="utf-8")
 

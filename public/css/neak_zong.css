@@ -519,6 +519,7 @@ header.app-header {
 }
 
 /* 1. Blur Box (Horizontal Rectangle for corner Watermark/Logo) */
+#blur-box-element,
 #blur-overlay-box {
   width: 140px;
   height: 45px;
@@ -1579,12 +1580,31 @@ video::-webkit-media-controls {
 /* ══════════════════════════════════════════════════════════════
    ⚡ BOUND BLUR BOX & OVERLAYS STRICTLY TO VIDEO CONTAINER
 ══════════════════════════════════════════════════════════════ */
+.video-preview-wrapper, #video-preview-wrapper,
+.video-stage-card, #video-stage-container,
+.video-stage-viewport, #video-viewport,
+.video-overlay-layer, #video-overlay-layer {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
 #blur-box-element, #blur-overlay-box, .blur-mask, #blur-box,
 #sponsor-overlay-element, .interactive-overlay {
   max-width: 100% !important;
   max-height: 100% !important;
   box-sizing: border-box !important;
+}
+
+#blur-box-element, #blur-overlay-box {
+  display: none;
+  position: absolute !important;
   overflow: hidden !important;
+}
+
+#blur-box-element.active-visible, #blur-overlay-box.active-visible {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1604,6 +1624,13 @@ video::-webkit-media-controls {
   justify-content: center !important;
   align-items: center !important;
   z-index: 25 !important;
+  overflow: hidden !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 #sponsor-box, .sponsor-container, .sponsor-banner-bar {

@@ -927,7 +927,7 @@ def _render_direct_fast(
             output_video_path
         ]
         try:
-            res_fast = subprocess.run(fast_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=60)
+            res_fast = subprocess.run(fast_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
             if res_fast.returncode == 0 and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0:
                 if progress_callback:
                     progress_callback(100, "✓ Render & Mux រួចរាល់ ១០០% (Fast Copy)!")
@@ -1034,7 +1034,7 @@ def _render_direct_fast(
             else:
                 fallback_cmd.extend(['-c', 'copy'])
             fallback_cmd.extend(['-movflags', '+faststart', output_video_path])
-            subprocess.run(fallback_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=20)
+            subprocess.run(fallback_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
 
         ok = os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
         if ok and progress_callback:
@@ -1056,7 +1056,7 @@ def _render_direct_fast(
             else:
                 em_cmd.extend(['-c', 'copy'])
             em_cmd.extend(['-movflags', '+faststart', output_video_path])
-            subprocess.run(em_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=20)
+            subprocess.run(em_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
             ok = os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
             if ok and progress_callback:
                 progress_callback(100, "✓ រួចរាល់ ១០០%!")
