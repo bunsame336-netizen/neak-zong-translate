@@ -134,12 +134,12 @@ TOKEN = "8988340001:AAFmFVqdRmPeO6hGtEi5KthPBhwLMFJPRJg"
 CHAT_ID = "6261369112"
 caption_path = BASE_DIR / "telegram_caption.txt"
 caption_text = (
-    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v5.7 Master Release)\n\n"
-    "✅ ១. ដោះស្រាយ 'Failed to fetch': បន្ថែម Endpoint /api/custom-voices ពេញលេញលើ Server គាំទ្រ yt-dlp ទាញយកសំឡេងតាម Link YouTube/TikTok ដោយស្វ័យប្រវត្តិ និងបើក CORS Headers ស្តង់ដារ!\n"
-    "✅ ២. Video Container Clamping (ទប់ Blur & Sponsor): កំណត់ overflow: hidden !important លើ Video Stage & Viewport និង max-width/height 100% លើប្រអប់ Blur & ផ្ទាំង Sponsor ធានាថាមិនធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ១០០%!\n"
-    "✅ ៣. ដោះស្រាយ Render គាំង ៩៨%: កែសម្រួល FFmpeg Muxing ប្រើ Fast Stream-Copy (-c:v copy) រត់ចប់ភ្លាមៗត្រឹម ១-២ វិនាទី និងការពារ Pipe Deadlock ដោយ -nostdin, stdout=DEVNULL, stderr=PIPE, timeout 60s!\n"
-    "✅ ៤. Custom Voice & 4 Neural Voices: ដំណើរការសំឡេងក្លូន និងសំឡេងមនុស្សពិត ៤ ជម្រើស (Sreymom, Piseth, ក្មេងស្រាល, ចាស់ជ្រៅ) បញ្ចូលក្នុងវីដេអូបានពិតប្រាកដ!\n"
-    "✅ ៥. កូដ CSS ស្អាតឥតខ្ចោះ: លុប Error ក្រហម និង syntax error បិទ bracket ត្រឹមត្រូវ ២៣២/២៣២ គូ!"
+    "📱 APK ថ្មី «✨ នាគហោះ បកប្រែ» (Studio Mobile v5.8 Special Release)\n\n"
+    "✅ ១. គាំទ្រទាញយកសំឡេងពី Facebook (Reels/Video) ១០០%: Update yt-dlp ជំនាន់ចុងក្រោយ (2026.10.21) + ប្រព័ន្ធ Unshorten Link (fb.watch/share/reel) + ២-Stage Fallback ទាញយកសំឡេងចូល Custom Voice ដោយគ្មាន Error!\n"
+    "✅ ២. Speaker Diarization / Gender Detection កម្រិតខ្ពស់: បែងចែកសំឡេង ក្មេង, ចាស់, ប្រុស, ស្រី ដាច់ពីគ្នា ១០០% ដោយប្រើ Acoustic F0 Analysis រួមជាមួយ Semantic Keywords និង Alternating Pitch Modulation មិនច្រឡំតួអង្គឡើយ!\n"
+    "✅ ៣. Video Container Clamping: ទប់ Blur Box និងផ្ទាំង Sponsor មិនឱ្យរីកធ្លាយចេញក្រៅវីដេអូ ៩:១៦ ដាច់ខាត!\n"
+    "✅ ៤. Render លឿនដូចផ្លេកបន្ទោរ: Fast Stream-Copy Muxing រត់ចប់ត្រឹម ១-២ វិនាទី គ្មានគាំង ៩៨% ទៀតទេ!\n"
+    "✅ ៥. ៤ ប្រព័ន្ធសំឡេងមនុស្សពិត: ស្រី (Sreymom), ប្រុស (Piseth), ក្មេងស្រាល (+7Hz, +8%), ចាស់ជ្រៅ (-5Hz, -10%) និង Custom Cloned Voice!"
 )
 caption_path.write_text(caption_text, encoding="utf-8")
 

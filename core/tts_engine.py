@@ -376,31 +376,36 @@ def generate_synced_cues_voiceover(
             # 4. Male character (Piseth)
             # 5. Custom Cloned Voice
             cue_role = str(cue.get('role') or cue.get('voice') or cue.get('suggested_voice') or '').lower()
-            if 'elder' in cue_role:
-                cue_v = 'elder'
+            pitch_offset = int(cue.get('pitch_offset', 0))
+
+            if 'custom' in str(voice_type).lower() or 'clone' in str(voice_type).lower():
+                cue_v = 'custom'
             elif 'child' in cue_role or 'kid' in cue_role:
                 cue_v = 'child'
+            elif 'elder' in cue_role or 'old' in cue_role:
+                cue_v = 'elder'
             elif 'female' in cue_role or 'sreymom' in cue_role:
                 cue_v = 'female'
             elif 'male' in cue_role or 'piseth' in cue_role:
                 cue_v = 'male'
-            elif 'custom' in str(voice_type).lower() or 'clone' in str(voice_type).lower():
-                cue_v = 'custom'
-            elif any(k in txt for k in ['លោកតា', 'លោកយាយ', 'យាយ', 'តា', 'ចាស់']):
+            elif any(k in txt for k in ['លោកតា', 'លោកយាយ', 'យាយ', 'តា', 'ចាស់', 'ព្រឹទ្ធាចារ្យ']):
                 cue_v = 'elder'
             elif any(k in txt for k in ['កូន', 'កុមារ', 'ក្មេង', 'ក្មួយ']):
                 cue_v = 'child'
             elif any(k in txt for k in ['នាង', 'ម៉ាក់', 'ម៉ែ', 'អូន', 'ស្រី', 'អ្នកនាង', 'អ្នកស្រី']):
                 cue_v = 'female'
+            elif str(voice_type).lower() in ['auto', 'default', '']:
+                cue_v = 'female' if (i % 2 == 1) else 'male'
             else:
-                cue_v = voice_type if str(voice_type).lower() not in ['auto', 'default'] else 'male'
+                cue_v = voice_type
 
             valid_items.append({
                 'idx': i,
                 'txt': txt,
                 'start_t': start_t,
                 'target_dur': target_dur,
-                'voice': cue_v
+                'voice': cue_v,
+                'pitch_offset': pitch_offset
             })
 
         if not valid_items:
@@ -413,11 +418,12 @@ def generate_synced_cues_voiceover(
             start_t = item['start_t']
             target_dur = item['target_dur']
             cue_v = item['voice']
+            cue_pitch = item.get('pitch_offset', 0)
 
             seg_mp3 = str(tmp_dir_p / f"cue_{idx:04d}.mp3")
             seg_raw = str(tmp_dir_p / f"cue_{idx:04d}.raw")
 
-            ok = synthesize_khmer_voice(txt, seg_mp3, voice_type=cue_v, speed=speed)
+            ok = synthesize_khmer_voice(txt, seg_mp3, voice_type=cue_v, speed=speed, pitch=cue_pitch)
             if not ok or not os.path.exists(seg_mp3):
                 return None
 

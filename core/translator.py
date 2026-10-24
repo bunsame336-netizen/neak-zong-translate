@@ -169,26 +169,39 @@ FLUENT_KHMER_REPLACEMENTS = [
     (r'យាង', 'អញ្ជើញ'),
 ]
 
-def detect_dialogue_role(zh_text: str = '', km_text: str = '') -> str:
+def detect_dialogue_role(zh_text: str = '', km_text: str = '', pitch_hz: Optional[float] = None) -> str:
     """
-    Detects whether speaker character is 'male', 'female', 'child', or 'elder'.
+    Detects whether speaker character is 'male', 'female', 'child', or 'elder'
+    using a multi-modal fusion of acoustic pitch (F0) and semantic dialogue analysis.
     """
     zh = str(zh_text or '')
     km = str(km_text or '')
 
     # 1. Elder character
-    elder_keywords = ['លោកតា', 'លោកយាយ', 'យាយ', 'តា', 'ចាស់', 'ព្រឹទ្ធាចារ្យ', '爷爷', '奶奶', '姥姥', '姥爷', '老头', '老太']
+    elder_keywords = ['លោកតា', 'លោកយាយ', 'យាយ', 'តា', 'ចាស់', 'ព្រឹទ្ធាចារ្យ', '爷爷', '奶奶', '姥姥', '姥爷', '老头', '老太', '老夫', '老身', '长辈']
     if any(k in km for k in elder_keywords) or any(k in zh for k in elder_keywords):
         return 'elder'
 
     # 2. Child character
-    child_keywords = ['កូន', 'កុមារ', 'ក្មេង', 'ក្មួយ', '小孩', '儿子', '女儿', '宝贝', '宝宝', '小朋友']
+    child_keywords = ['កូន', 'កុមារ', 'ក្មេង', 'ក្មួយ', '小孩', '儿子', '女儿', '宝贝', '宝宝', '小朋友', '娃娃']
     if any(k in km for k in child_keywords) or any(k in zh for k in child_keywords):
         return 'child'
 
-    # 3. Female vs Male
-    female_zh = ['妈', '妹', '姐', '女', '娘', '妻', '妾', '夫人', '姑娘', '她', '这女人', '丫鬟', '婆婆', '阿姨', '小姨', '老婆', '小姐']
-    male_zh = ['爸', '哥', '弟', '男', '爷', '夫君', '相公', '他', '少爷', '公子', '兄弟', '大人', '叔叔', '舅舅', '老公', '老板']
+    # 3. Acoustic Pitch Priors (Fundamental Frequency)
+    if pitch_hz and float(pitch_hz) > 0:
+        f0 = float(pitch_hz)
+        if f0 >= 240.0:
+            return 'child'
+        elif 165.0 <= f0 < 240.0:
+            return 'female'
+        elif 115.0 <= f0 < 165.0:
+            return 'male'
+        elif 65.0 <= f0 < 115.0:
+            return 'elder'
+
+    # 4. Semantic Gender Analysis
+    female_zh = ['妈', '妹', '姐', '女', '娘', '妻', '妾', '夫人', '姑娘', '她', '这女人', '丫鬟', '婆婆', '阿姨', '小姨', '老婆', '小姐', '母']
+    male_zh = ['爸', '哥', '弟', '男', '爷', '夫君', '相公', '他', '少爷', '公子', '兄弟', '大人', '叔叔', '舅舅', '老公', '老板', '汉', '郎']
 
     female_km = ['នាង', 'អូន', 'អ្នកនាង', 'ម៉ាក់', 'ម៉ែ', 'កូនស្រី', 'អ្នកស្រី', 'ស្រី', 'ប្អូនស្រី', 'នារី', 'នាងខ្ញុំ', 'អ្នកម្តាយ', 'បងស្រី']
     male_km = ['បង', 'លោក', 'ពូ', 'ឪពុក', 'ប៉ា', 'កូនប្រុស', 'បុរស', 'ចៅហ្វាយ', 'ប្រុស', 'មេទ័ព', 'បងប្រុស', 'ខ្ញុំបាទ', 'ថៅកែ', 'អ្នកប្រុស']
@@ -205,7 +218,7 @@ def detect_dialogue_role(zh_text: str = '', km_text: str = '') -> str:
 def detect_dialogue_gender(zh_text: str = '', km_text: str = '') -> str:
     """Detects whether speaker is 'male' or 'female'."""
     role = detect_dialogue_role(zh_text, km_text)
-    if role in ['female']:
+    if role in ['female', 'child']:
         return 'female'
     return 'male'
 
@@ -357,5 +370,49 @@ def translate_srt(srt_content: str, progress_callback=None) -> Tuple[str, List[D
     if progress_callback:
         progress_callback(100, cues[-1] if cues else None)
         
+    translated_srt = format_srt(cues, use_km=True)
+    return translated_srt, cues
+
+def translate_cues_with_diarization(cues: List[Dict[str, Any]], progress_callback=None) -> Tuple[str, List[Dict[str, Any]]]:
+    """
+    Translates raw speech cues from Chinese to natural Khmer, preserving acoustic pitch/timestamps,
+    and applying Multi-Speaker Diarization (Child, Elder, Female, Male) and Speaker turn-taking pitch modulation.
+    """
+    import concurrent.futures
+    if not cues:
+        return "", []
+
+    def _trans_cue(cue_item):
+        i, cue = cue_item
+        orig = cue.get('text', '')
+        km = translate_single_query(orig, source_lang='zh-CN', target_lang='km')
+        cue['text_km'] = km
+        
+        # Multi-modal fusion of acoustic pitch and semantic keywords
+        pitch = cue.get('pitch_hz')
+        role = cue.get('acoustic_role') or detect_dialogue_role(orig, km, pitch_hz=pitch)
+        cue['role'] = role
+        cue['gender'] = 'female' if role in ['female', 'child'] else 'male'
+        cue['voice'] = role
+        return (i, cue)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+        results = list(executor.map(_trans_cue, enumerate(cues)))
+
+    results.sort(key=lambda x: x[0])
+    cues = [r[1] for r in results]
+
+    # Post-process for conversational turn-taking & acoustic multi-character distinction
+    for idx in range(len(cues)):
+        cur = cues[idx]
+        cur_role = cur.get('role', 'male')
+        if idx > 0 and cues[idx - 1].get('role') == cur_role:
+            cur['pitch_offset'] = 3 if (idx % 2 == 1) else -2
+        else:
+            cur['pitch_offset'] = 0
+
+    if progress_callback:
+        progress_callback(100, cues[-1] if cues else None)
+
     translated_srt = format_srt(cues, use_km=True)
     return translated_srt, cues

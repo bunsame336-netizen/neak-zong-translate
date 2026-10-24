@@ -2672,10 +2672,10 @@ async function downloadVoiceFromUrl() {
   const urlInput = document.getElementById('custom-voice-url-input');
   const url = (urlInput?.value || '').trim();
   if (!url) {
-    showToast('⚠️ សូមបញ្ចូល Link YouTube ឬ TikTok');
+    showToast('⚠️ សូមបញ្ចូល Link Facebook, YouTube ឬ TikTok');
     return;
   }
-  showToast('⏳ កំពុងទាញយកសំឡេងពី Link តាម yt-dlp...');
+  showToast('⏳ កំពុងទាញយកសំឡេងពី Link (Facebook/YouTube/TikTok)...');
   try {
     const res = await fetch(API_BASE + '/api/custom-voices', {
       method: 'POST',
@@ -2694,7 +2694,7 @@ async function downloadVoiceFromUrl() {
       showToast('⚠️ ' + (data.error || 'ទាញយកបរាជ័យ'));
     }
   } catch (e) {
-    showToast('⚠️ បរាជ័យក្នុងការទាញយក: ' + e.message);
+    showToast('⚠️ បរាជ័យក្នុងការទាញយក: ' + (e.message || 'Failed to fetch'));
   }
 }
 

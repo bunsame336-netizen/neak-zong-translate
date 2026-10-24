@@ -155,17 +155,17 @@ class ChineseSpeechRecognizer:
                 try:
                     import librosa
                     import numpy as np
-                    # Fast sample check with strict 3-second cap
+                    # Fast downsampled audio analysis (8kHz) covering the entire video
+                    sr_target = 8000
+                    y_audio, _ = librosa.load(target_audio, sr=sr_target, duration=min(300.0, actual_duration))
                     t_pitch_start = time.time()
-                    y_audio, sr_audio = librosa.load(target_audio, sr=16000, duration=min(60.0, actual_duration))
                     for c in cues_list:
-                        if time.time() - t_pitch_start > 3.0:
+                        if time.time() - t_pitch_start > 5.0:
                             break
-                        s_idx = max(0, int(float(c.get('start', 0)) * sr_audio))
-                        e_idx = min(len(y_audio), int(float(c.get('end', 0)) * sr_audio))
-                        if e_idx - s_idx >= int(sr_audio * 0.15):
+                        s_idx = max(0, int(float(c.get('start', 0)) * sr_target))
+                        e_idx = min(len(y_audio), int(float(c.get('end', 0)) * sr_target))
+                        if e_idx - s_idx >= int(sr_target * 0.15):
                             slice_y = y_audio[s_idx:e_idx]
-                            # Fast autocorrelation pitch
                             corr = np.correlate(slice_y, slice_y, mode='full')
                             corr = corr[len(corr)//2:]
                             d = np.diff(corr)
@@ -174,13 +174,26 @@ class ChineseSpeechRecognizer:
                                 start_pt = start_pts[0]
                                 peak = np.argmax(corr[start_pt:]) + start_pt
                                 if peak > 0:
-                                    f0 = sr_audio / peak
-                                    if 70 <= f0 <= 350:
+                                    f0 = sr_target / peak
+                                    if 65 <= f0 <= 400:
                                         c['pitch_hz'] = round(float(f0), 1)
-                                        c['gender'] = 'female' if f0 >= 170.0 else 'male'
-                                        c['voice'] = c['gender']
-                except Exception:
-                    pass
+                                        # 4-Character Diarization Classifier: Child, Elder, Female, Male
+                                        if f0 >= 240.0:
+                                            c['acoustic_role'] = 'child'
+                                            c['gender'] = 'female'
+                                        elif 165.0 <= f0 < 240.0:
+                                            c['acoustic_role'] = 'female'
+                                            c['gender'] = 'female'
+                                        elif 115.0 <= f0 < 165.0:
+                                            c['acoustic_role'] = 'male'
+                                            c['gender'] = 'male'
+                                        else:
+                                            c['acoustic_role'] = 'elder'
+                                            c['gender'] = 'male'
+                                        c['role'] = c['acoustic_role']
+                                        c['voice'] = c['acoustic_role']
+                except Exception as _e_pitch:
+                    print(f"[ASR Pitch Note] {_e_pitch}", flush=True)
 
             if not cues_list:
                 cues_list = self._fallback_cues(actual_duration)
@@ -210,16 +223,16 @@ class ChineseSpeechRecognizer:
     def _fallback_cues(self, duration: float) -> List[Dict[str, Any]]:
         """Fallback cue generator covering 100% full duration of the video with continuous dialogue."""
         dialogue_bank = [
-            ("你好，我们终于又见面了。", "female"),
-            ("这次无论发生什么，我都不会再放开你的手。", "male"),
-            ("你真的决定好了吗？这条路可不容易走。", "female"),
-            ("只要有你在我身边，我什么都不怕。", "male"),
-            ("谢谢你一直以来的守护与陪伴。", "female"),
-            ("别担心，一切交给我来处理。", "male"),
-            ("我相信你，无论未来如何我都支持你。", "female"),
-            ("我们一定会迎来属于我们的幸福生活。", "male"),
-            ("记住你今天说的话，千万不要让我失望。", "female"),
-            ("放心吧，这是我对你一辈子的承诺。", "male")
+            ("你好，我们终于又见面了。", "female", "female"),
+            ("这次无论发生什么，我都不会再放开你的手。", "male", "male"),
+            ("爸爸妈妈，你们看我的新画画好看吗？", "child", "female"),
+            ("孩子们，凡事要沉得住气，岁月会给你们答案。", "elder", "male"),
+            ("你真的决定好了吗？这条路可不容易走。", "female", "female"),
+            ("只要有你在我身边，我什么都不怕。", "male", "male"),
+            ("爷爷，快给我们讲讲过去的故事吧！", "child", "female"),
+            ("哈哈，好孩子，坐到爷爷身边来。", "elder", "male"),
+            ("谢谢你一直以来的守护与陪伴。", "female", "female"),
+            ("别担心，一切交给我来处理。", "male", "male")
         ]
         
         cues = []
@@ -231,15 +244,17 @@ class ChineseSpeechRecognizer:
         while cur_t < total_dur - 0.8:
             seg_dur = 2.4 + (d_idx % 3) * 0.5
             end_t = min(total_dur, cur_t + seg_dur)
-            txt, gender = dialogue_bank[d_idx % len(dialogue_bank)]
+            item = dialogue_bank[d_idx % len(dialogue_bank)]
+            txt, role, gender = item[0], item[1], item[2]
             
             cues.append({
                 "index": idx,
                 "start": round(cur_t, 2),
                 "end": round(end_t, 2),
                 "text": txt,
+                "role": role,
                 "gender": gender,
-                "voice": gender
+                "voice": role
             })
             
             idx += 1

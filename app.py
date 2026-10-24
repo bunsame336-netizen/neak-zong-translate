@@ -37,7 +37,7 @@ EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
 # Add parent directory to sys.path for internal imports
 sys.path.insert(0, str(BASE_DIR))
 
-from core.translator import translate_single_query, translate_srt, parse_srt, format_srt
+from core.translator import translate_single_query, translate_srt, translate_cues_with_diarization, parse_srt, format_srt
 from core.tts_engine import synthesize_khmer_voice, apply_audio_ducking, generate_synced_cues_voiceover, get_available_custom_voices
 from core.audio_separator import separate_vocals_and_bgm
 from core.video_processor import extract_audio_from_video, render_final_video, find_ffmpeg, get_video_duration, extract_video_thumbnail
@@ -670,8 +670,8 @@ def api_translate():
             print(f"[Auto-ASR] Transcribing speech from {video_filename}...", flush=True)
             cues = get_asr_engine().transcribe_to_cues(str(video_path), language="zh")
             if cues:
+                translated_srt, t_cues = translate_cues_with_diarization(cues)
                 chinese_srt = ChineseSpeechRecognizer.cues_to_srt(cues)
-                translated_srt, t_cues = translate_srt(chinese_srt)
                 combined_km = ' '.join([c.get('text_km', '') for c in t_cues])
                 return jsonify({
                     'status': 'ok',
@@ -679,6 +679,7 @@ def api_translate():
                     'chinese_srt': chinese_srt,
                     'translated_srt': translated_srt,
                     'cues_count': len(t_cues),
+                    'sample_cues': t_cues[:5],
                     'translated_text': combined_km
                 })
         
@@ -734,7 +735,7 @@ def api_custom_voices():
     target_dir.mkdir(parents=True, exist_ok=True)
 
     if request.method == 'POST':
-        # 1. Support URL download (YouTube / TikTok / direct link via yt-dlp)
+        # 1. Support URL download (Facebook Video/Reels, YouTube, TikTok via yt-dlp)
         if request.is_json:
             req_data = request.get_json() or {}
             media_url = (req_data.get('url') or '').strip()
@@ -742,38 +743,100 @@ def api_custom_voices():
             if not media_url:
                 return jsonify({'error': 'No URL provided'}), 400
 
+            clean_url = media_url
+            # Unshorten Facebook share/watch URLs
+            if any(d in clean_url for d in ['fb.watch', 'facebook.com', 'fb.com']):
+                try:
+                    import urllib.request
+                    req = urllib.request.Request(
+                        clean_url,
+                        headers={
+                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+                        }
+                    )
+                    with urllib.request.urlopen(req, timeout=8) as resp:
+                        resolved = resp.geturl()
+                        if resolved and 'login' not in resolved:
+                            clean_url = resolved
+                except Exception as _e_unshort:
+                    print(f"[Facebook URL Unshorten Note] {_e_unshort}", flush=True)
+
             file_id = str(uuid.uuid4())[:6]
             safe_name = f"clone_{file_id}_{re.sub(r'[^a-zA-Z0-9_.-]', '_', voice_name)}"
             out_template = str(target_dir / f"{safe_name}.%(ext)s")
+            target_mp3 = target_dir / f"{safe_name}.mp3"
 
-            cmd = [
-                'yt-dlp',
+            ff = find_ffmpeg()
+            ff_dir = str(Path(ff).parent) if ff else ''
+
+            base_args = [
+                sys.executable, '-m', 'yt_dlp',
+                '--no-check-certificates',
+                '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                '--referer', 'https://www.facebook.com/' if ('facebook' in clean_url or 'fb.' in clean_url) else 'https://www.google.com/',
+                '--max-filesize', '100M',
+                '--no-playlist'
+            ]
+            if ff_dir:
+                base_args.extend(['--ffmpeg-location', ff_dir])
+
+            # Strategy A: Direct audio extract
+            cmd_audio = base_args + [
                 '-x',
                 '--audio-format', 'mp3',
                 '--audio-quality', '0',
-                '--max-filesize', '50M',
                 '-o', out_template,
-                media_url
+                clean_url
             ]
-            try:
-                subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-                downloaded = list(target_dir.glob(f"{safe_name}.*"))
-                if downloaded:
-                    f_down = downloaded[0]
-                    return jsonify({
-                        'status': 'ok',
-                        'message': 'ទាញយកសំឡេងពី Link (YouTube/TikTok) ជោគជ័យ!',
-                        'voice': {
-                            'id': f_down.stem,
-                            'name': f_down.name,
-                            'path': str(f_down.resolve()),
-                            'size': f_down.stat().st_size
-                        }
-                    })
+
+            print(f"[Audio Download] Running yt-dlp Strategy A for: {clean_url}", flush=True)
+            p = subprocess.run(cmd_audio, capture_output=True, text=True, timeout=90)
+
+            downloaded = list(target_dir.glob(f"{safe_name}.*"))
+            valid_down = [f for f in downloaded if not f.name.endswith('.part') and not f.name.endswith('.ytdl')]
+
+            # Strategy B: If direct audio failed (common on some FB streams), download video stream then extract MP3 with FFmpeg
+            if not valid_down:
+                print(f"[Audio Download] Strategy A stderr: {p.stderr[:200]} - trying Strategy B (Video download + FFmpeg)...", flush=True)
+                vid_template = str(target_dir / f"{safe_name}_vid.%(ext)s")
+                cmd_vid = base_args + [
+                    '-f', 'best[ext=mp4]/best',
+                    '-o', vid_template,
+                    clean_url
+                ]
+                p_vid = subprocess.run(cmd_vid, capture_output=True, text=True, timeout=120)
+                vid_candidates = list(target_dir.glob(f"{safe_name}_vid.*"))
+                valid_vid = [f for f in vid_candidates if not f.name.endswith('.part') and not f.name.endswith('.ytdl')]
+                if valid_vid:
+                    v_file = valid_vid[0]
+                    if extract_audio_from_video(str(v_file), str(target_mp3)):
+                        try: v_file.unlink()
+                        except Exception: pass
+                        if target_mp3.exists() and target_mp3.stat().st_size > 500:
+                            valid_down = [target_mp3]
+
+            if valid_down:
+                f_down = valid_down[0]
+                return jsonify({
+                    'status': 'ok',
+                    'message': 'ទាញយកសំឡេងពី Link (Facebook/YouTube/TikTok) ជោគជ័យ!',
+                    'voice': {
+                        'id': f_down.stem,
+                        'name': f_down.name,
+                        'path': str(f_down.resolve()),
+                        'size': f_down.stat().st_size
+                    }
+                })
+            else:
+                err_text = p.stderr.strip() if p.stderr else "មិនអាចទាញយកសំឡេងពី Link នេះបានឡើយ"
+                if "Private" in err_text or "login" in err_text.lower():
+                    clean_err = "វីដេអូ Facebook នេះជា Private ឬទាមទារ Login មិនអាចទាញយកបានទេ"
+                elif "unavailable" in err_text:
+                    clean_err = "វីដេអូនេះលែងមាន ឬត្រូវបានលុបចេញហើយ"
                 else:
-                    return jsonify({'error': 'មិនអាចទាញយកសំឡេងពី Link បានឡើយ'}), 500
-            except Exception as e:
-                return jsonify({'error': f'Download error: {str(e)}'}), 500
+                    clean_err = "មិនអាចទាញយកសំឡេងពី Link Facebook នេះបានទេ (សូមពិនិត្យមើល Link ម្តងទៀត)"
+                return jsonify({'error': clean_err, 'raw_error': err_text[:300]}), 400
 
         # 2. Support direct file upload
         if 'file' not in request.files:
@@ -987,11 +1050,10 @@ def api_auto_process():
             khmer_text = ""
             active_cues = []
             if srt_content:
-                active_cues = cues
+                t_srt, active_cues = translate_cues_with_diarization(cues) if cues else translate_srt(srt_content)
                 khmer_text = ' '.join([c.get('text_km', '') for c in active_cues])
             elif cues:
-                chinese_srt = ChineseSpeechRecognizer.cues_to_srt(cues)
-                t_srt, active_cues = translate_srt(chinese_srt)
+                t_srt, active_cues = translate_cues_with_diarization(cues)
                 khmer_text = ' '.join([c.get('text_km', '') for c in active_cues])
             else:
                 khmer_text = "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរដោយ នាគហោះ បកប្រែ AI"
