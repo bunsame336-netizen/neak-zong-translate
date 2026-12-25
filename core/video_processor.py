@@ -22,8 +22,43 @@ import shutil
 import tempfile
 import threading
 from pathlib import Path
-from typing import Dict, Any, Optional, Callable, List
+from typing import Dict, Any, Optional, Callable, List, Tuple
 
+try:
+    from core.gold_ribbon_builder import create_3d_gold_curved_ribbon
+except Exception:
+    try:
+        from .gold_ribbon_builder import create_3d_gold_curved_ribbon
+    except Exception:
+        create_3d_gold_curved_ribbon = None
+
+def ensure_sponsor_ribbon_assets(sponsor_opts: Dict[str, Any], target_w: int = 440, target_h: int = 52) -> List[str]:
+    """Generates 3 sleek, cute, compact 3D Curved Gold Ribbon PNGs for Phrase 1, 2, and 3."""
+    if not create_3d_gold_curved_ribbon:
+        return []
+    s_title = (sponsor_opts.get('top_line') or sponsor_opts.get('brand') or sponsor_opts.get('top_text') or sponsor_opts.get('title') or '').strip()
+    s_phone = (sponsor_opts.get('bottom_line') or sponsor_opts.get('contact') or sponsor_opts.get('phone') or '').strip()
+    if not s_title and not s_phone:
+        s_title = '✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor ✨'
+        s_phone = '📞 088 9 111 400 | Telegram: @KH_Admin168'
+    elif not s_phone:
+        s_phone = '📞 088 9 111 400 | Telegram'
+
+    phrases = [
+        (s_title, s_phone),
+        ("🔥 ផ្សព្វផ្សាយផលិតផល និងសេវាកម្ម 🔥", "💬 Telegram: @KH_Admin168"),
+        ("👑 នាគហ្សង បកប្រែរឿងភាគ AI VIP 👑", "⚡ ទំនាក់ទំនង: 088 9 111 400")
+    ]
+    
+    tmp_dir = Path(tempfile.gettempdir()) / "neakzong_ribbons"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for idx, (top, bot) in enumerate(phrases):
+        out_p = tmp_dir / f"ribbon_v2_p{idx+1}_{target_w}x{target_h}_{abs(hash(top+bot))%100000}.png"
+        if not out_p.exists() or out_p.stat().st_size < 1000:
+            create_3d_gold_curved_ribbon(width=target_w, height=target_h, top_text=top, bot_text=bot, output_path=str(out_p))
+        paths.append(str(out_p))
+    return paths
 
 def _resolve_font_path(font_name: str = '') -> str:
     """
@@ -131,20 +166,21 @@ def _resolve_font_path(font_name: str = '') -> str:
 
 
 def find_ffmpeg() -> str:
-    """Finds FFmpeg executable in system PATH, imageio_ffmpeg, or local tools."""
-    which_ff = shutil.which("ffmpeg")
-    if which_ff:
-        return which_ff
-
+    """Finds FFmpeg executable using robust absolute paths."""
     try:
         import imageio_ffmpeg
         ff_img = imageio_ffmpeg.get_ffmpeg_exe()
         if ff_img and os.path.exists(ff_img):
-            return ff_img
+            return os.path.abspath(ff_img)
     except Exception:
         pass
+
+    which_ff = shutil.which("ffmpeg")
+    if which_ff:
+        return os.path.abspath(which_ff)
         
     candidates = [
+        os.path.join(os.path.dirname(__file__), '..', '..', 'ffmpeg.exe'),
         os.path.join(os.path.dirname(__file__), '..', 'tools', 'ffmpeg.exe'),
         os.path.join(os.path.dirname(__file__), '..', 'bin', 'ffmpeg.exe'),
         r'C:\ffmpeg\bin\ffmpeg.exe',
@@ -338,8 +374,9 @@ def _build_filter_graph(
     opts: Dict[str, Any],
     has_logo: bool,
     logo_input_idx: Optional[int],
-    time_offset: float = 0.0
-) -> str:
+    time_offset: float = 0.0,
+    sponsor_indices: Optional[List[int]] = None
+) -> Tuple[str, str]:
     """
     Builds a complete FFmpeg filter_complex string for a chunk or full video.
     Returns the filter_complex string and the name of the final video output pad.
@@ -402,22 +439,26 @@ def _build_filter_graph(
         h_pct = blur_opts.get('h_pct')
 
         if x_pct is not None and y_pct is not None and w_pct is not None and h_pct is not None:
-            # Resolution-independent exact pixel formulas
-            crop_x = f"trunc(iw*{max(0.0, min(0.95, float(x_pct))):.4f})"
-            crop_y = f"trunc(ih*{max(0.0, min(0.95, float(y_pct))):.4f})"
-            crop_w = f"trunc(iw*{max(0.02, min(1.0, float(w_pct))):.4f})"
-            crop_h = f"trunc(ih*{max(0.02, min(1.0, float(h_pct))):.4f})"
-            overlay_x = f"trunc(W*{max(0.0, min(0.95, float(x_pct))):.4f})"
-            overlay_y = f"trunc(H*{max(0.0, min(0.95, float(y_pct))):.4f})"
+            xp = max(0.0, min(0.96, float(x_pct)))
+            yp = max(0.0, min(0.96, float(y_pct)))
+            wp = max(0.02, min(1.0 - xp, float(w_pct)))
+            hp = max(0.02, min(1.0 - yp, float(h_pct)))
+            # Resolution-independent exact pixel formulas strictly clamped inside active frame
+            crop_x = f"trunc(iw*{xp:.4f})"
+            crop_y = f"trunc(ih*{yp:.4f})"
+            crop_w = f"max(8\\,trunc(iw*{wp:.4f}))"
+            crop_h = f"max(8\\,trunc(ih*{hp:.4f}))"
+            overlay_x = f"trunc(W*{xp:.4f})"
+            overlay_y = f"trunc(H*{yp:.4f})"
             box_x = crop_x
             box_y = crop_y
             box_w = crop_w
             box_h = crop_h
         else:
-            bx = max(0, min(710, int(blur_opts.get('x', 10))))
-            by = max(0, min(1270, int(blur_opts.get('y', 10))))
-            bw = max(10, min(720 - bx, int(blur_opts.get('w', 120))))
-            bh = max(10, min(1280 - by, int(blur_opts.get('h', 45))))
+            bx = max(0, min(700, int(blur_opts.get('x', 10))))
+            by = max(0, min(1260, int(blur_opts.get('y', 10))))
+            bw = max(16, min(720 - bx, int(blur_opts.get('w', 120))))
+            bh = max(16, min(1280 - by, int(blur_opts.get('h', 45))))
             crop_x = overlay_x = box_x = str(bx)
             crop_y = overlay_y = box_y = str(by)
             crop_w = box_w = str(bw)
@@ -631,44 +672,60 @@ def _build_filter_graph(
         line_gap = max(2, int(3 * s_scale))
         total_h = s_font_size + int(s_font_size * 0.90) + line_gap
 
-        # Position at Bottom Center (y=86%) or Top Center
-        is_top = (sponsor_opts.get('position') == 'top') or (sponsor_opts.get('y_percent', 88) < 30)
+        # Position neatly at Bottom Center (default y=91%) or Top Center, strictly inside frame
+        raw_y_pct = float(sponsor_opts.get('y_percent', 91))
+        is_top = (sponsor_opts.get('position') == 'top') or (raw_y_pct < 30)
         if is_top:
-            base_y = "16"
+            base_y = "12"
         else:
-            s_y_percent = sponsor_opts.get('y_percent')
-            if s_y_percent is not None and s_y_percent > 30:
-                base_y = f"trunc(h*{float(s_y_percent)/100.0:.3f})"
-            else:
-                base_y = f"h-{total_h + 30}"
+            y_frac = max(0.05, min(0.96, raw_y_pct / 100.0))
+            base_y = f"max(8\\,min(h-{total_h + 10}\\,trunc(h*{y_frac:.3f}-{total_h // 2})))"
 
         s_dur = float(sponsor_opts.get('duration') or 15.0)
 
-        out = next_pad()
-        sub_filters = []
-        for p in phrases:
-            tf_top = _write_temp_text_file(p['top'])
-            tf_bot = _write_temp_text_file(p['bottom'])
-            cond = f"between(t\\,0\\,{s_dur:.2f})*{p['time_cond']}"
+        if sponsor_indices and len(sponsor_indices) >= 3:
+            r1, r2, r3 = sponsor_indices[0], sponsor_indices[1], sponsor_indices[2]
+            if is_top:
+                y_pos = "12"
+            else:
+                y_frac = max(0.05, min(0.96, raw_y_pct / 100.0))
+                y_pos = f"max(8\\,min(H-h-10\\,trunc(H*{y_frac:.3f}-h/2)))"
+            out1 = next_pad()
+            out2 = next_pad()
+            out3 = next_pad()
+            cond1 = f"between(t\\,0\\,{s_dur:.2f})*lt(mod(t\\,9)\\,3)"
+            cond2 = f"between(t\\,0\\,{s_dur:.2f})*between(mod(t\\,9)\\,3\\,6)"
+            cond3 = f"between(t\\,0\\,{s_dur:.2f})*gte(mod(t\\,9)\\,6)"
+            steps.append(f"{current_pad}[{r1}:v]overlay=(W-w)/2:{y_pos}:enable='{cond1}'{out1}")
+            steps.append(f"{out1}[{r2}:v]overlay=(W-w)/2:{y_pos}:enable='{cond2}'{out2}")
+            steps.append(f"{out2}[{r3}:v]overlay=(W-w)/2:{y_pos}:enable='{cond3}'{out3}")
+            current_pad = out3
+        else:
+            out = next_pad()
+            sub_filters = []
+            for p in phrases:
+                tf_top = _write_temp_text_file(p['top'])
+                tf_bot = _write_temp_text_file(p['bottom'])
+                cond = f"between(t\\,0\\,{s_dur:.2f})*{p['time_cond']}"
 
-            # Top Line with 90% wide box
-            sub_filters.append(
-                f"drawtext={s_font_arg}textfile='{tf_top}':fontcolor={p['top_color']}:fontsize={s_font_size}:"
-                f"box=1:boxcolor=0x0F0D1E@0.90:boxborderw=5:"
-                f"borderw=1:bordercolor=black@0.9:shadowcolor=black@0.9:shadowx=2:shadowy=2:"
-                f"x=(w-text_w)/2:y={base_y}:enable='{cond}'"
-            )
-            # Bottom Line
-            sub_filters.append(
-                f"drawtext={s_font_arg}textfile='{tf_bot}':fontcolor={p['bottom_color']}:fontsize={int(s_font_size * 0.90)}:"
-                f"box=1:boxcolor=0x0F0D1E@0.90:boxborderw=4:"
-                f"borderw=1:bordercolor=black@0.9:shadowcolor=black@0.9:shadowx=2:shadowy=2:"
-                f"x=(w-text_w)/2:y={base_y}+{s_font_size + line_gap}:enable='{cond}'"
-            )
+                # Top Line with 3D Gold Ribbon box style
+                sub_filters.append(
+                    f"drawtext={s_font_arg}textfile='{tf_top}':fontcolor={p['top_color']}:fontsize={s_font_size}:"
+                    f"box=1:boxcolor=0xB8860B@0.88:boxborderw=6:"
+                    f"borderw=1:bordercolor=0xFFF5B8@0.95:shadowcolor=black@0.8:shadowx=2:shadowy=2:"
+                    f"x=(w-text_w)/2:y={base_y}:enable='{cond}'"
+                )
+                # Bottom Line with 3D Gold Ribbon style
+                sub_filters.append(
+                    f"drawtext={s_font_arg}textfile='{tf_bot}':fontcolor={p['bottom_color']}:fontsize={int(s_font_size * 0.90)}:"
+                    f"box=1:boxcolor=0x8A5C05@0.88:boxborderw=5:"
+                    f"borderw=1:bordercolor=0xFFE066@0.95:shadowcolor=black@0.8:shadowx=2:shadowy=2:"
+                    f"x=(w-text_w)/2:y={base_y}+{s_font_size + line_gap}:enable='{cond}'"
+                )
 
-        sponsor_chain = f"{current_pad}" + ",".join(sub_filters) + f"{out}"
-        steps.append(sponsor_chain)
-        current_pad = out
+            sponsor_chain = f"{current_pad}" + ",".join(sub_filters) + f"{out}"
+            steps.append(sponsor_chain)
+            current_pad = out
 
     # 8. Logo Overlay (composited last)
     if has_logo and logo_input_idx is not None:
@@ -736,12 +793,28 @@ def render_segment(
         audio_input_idx = next_input_idx
         next_input_idx += 1
         
-    filter_complex, out_pad = _build_filter_graph(opts, has_logo, logo_input_idx, time_offset=start_time)
+    sponsor_opts = opts.get('sponsor')
+    has_sponsor = bool(sponsor_opts and sponsor_opts.get('enabled'))
+    sponsor_indices = []
+    if has_sponsor:
+        try:
+            sp_paths = ensure_sponsor_ribbon_assets(sponsor_opts, target_w=440, target_h=52)
+            for sp in sp_paths:
+                cmd.extend(['-loop', '1', '-i', sp])
+                sponsor_indices.append(next_input_idx)
+                next_input_idx += 1
+        except Exception as e_sp:
+            print(f"[Sponsor Assets Warning] {e_sp}", flush=True)
+
+    filter_complex, out_pad = _build_filter_graph(opts, has_logo, logo_input_idx, time_offset=start_time, sponsor_indices=sponsor_indices)
     
     # Audio handling: When custom audio (Khmer TTS / ducked soundtrack) is present, map it directly
     has_audio_out = False
     if has_custom_audio:
-        audio_mix = f"[{audio_input_idx}:a]volume=1.3,apad=pad_dur=1000[aout]"
+        if orig_has_audio:
+            audio_mix = f"[0:a]volume=0.15[a_bg];[{audio_input_idx}:a]volume=1.8,apad=pad_dur=1000[a_km];[a_bg][a_km]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+        else:
+            audio_mix = f"[{audio_input_idx}:a]volume=1.8,apad=pad_dur=1000[aout]"
         filter_complex = f"{filter_complex};{audio_mix}" if filter_complex else f"[0:v]null[vout];{audio_mix}"
         if not out_pad or out_pad == '[0:v]':
             out_pad = '[vout]'
@@ -764,16 +837,18 @@ def render_segment(
         '-threads', '4',
         '-crf', '23',
         '-pix_fmt', 'yuv420p',
-        '-profile:v', 'main',
-        '-level', '4.0',
+        '-profile:v', 'baseline',
+        '-level', '3.1',
         '-shortest',
         '-movflags', '+faststart',
         output_segment_path
     ])
     
-    # Segment timeout: 60s max per chunk
+    # Segment timeout: 120s max per chunk
     try:
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=120)
+        if res.returncode != 0:
+            print(f"[Segment FFmpeg Error] {res.stderr.decode('utf-8', errors='ignore')[-400:]}", flush=True)
         return res.returncode == 0 and os.path.exists(output_segment_path) and os.path.getsize(output_segment_path) > 0
     except Exception as e:
         print(f"[Segment Render Exception] {e}", flush=True)
@@ -910,7 +985,11 @@ def _render_direct_fast(
     has_crop = bool(opts.get('crop_percent', 0) > 0)
     has_flip = bool(opts.get('flip_horizontal'))
     has_color = bool(opts.get('brightness', 0) != 0 or opts.get('contrast', 1.0) != 1.0)
-    needs_video_reencode = has_blur or has_crop or has_flip or has_color or has_logo
+    sponsor_opts = opts.get('sponsor')
+    has_sponsor = bool(sponsor_opts and sponsor_opts.get('enabled'))
+    has_text = bool(opts.get('text_overlay', {}).get('enabled'))
+    has_marquee = bool(opts.get('marquee', {}).get('enabled'))
+    needs_video_reencode = has_blur or has_crop or has_flip or has_color or has_logo or has_sponsor or has_text or has_marquee
 
     # 1. Ultra-Fast Stream-Copy Mux (1-2 seconds) if no video re-encoding filters requested
     if not needs_video_reencode and has_custom_audio:
@@ -951,12 +1030,26 @@ def _render_direct_fast(
         audio_input_idx = next_input_idx
         next_input_idx += 1
 
-    filter_complex, out_pad = _build_filter_graph(opts, has_logo, logo_input_idx, time_offset=0.0)
+    sponsor_indices = []
+    if has_sponsor:
+        try:
+            sp_paths = ensure_sponsor_ribbon_assets(sponsor_opts, target_w=440, target_h=52)
+            for sp in sp_paths:
+                cmd.extend(['-loop', '1', '-i', sp])
+                sponsor_indices.append(next_input_idx)
+                next_input_idx += 1
+        except Exception as e_sp:
+            print(f"[Sponsor Assets Warning] {e_sp}", flush=True)
 
-    # Audio handling: When custom audio (Khmer TTS / ducked soundtrack) is present, map it directly
+    filter_complex, out_pad = _build_filter_graph(opts, has_logo, logo_input_idx, time_offset=0.0, sponsor_indices=sponsor_indices)
+
+    # Audio handling: When custom audio (Khmer TTS / ducked soundtrack) is present, pad it so -shortest never truncates video
     has_audio_out = False
     if has_custom_audio:
-        audio_mix = f"[{audio_input_idx}:a]volume=1.6[aout]"
+        if orig_has_audio:
+            audio_mix = f"[0:a]volume=0.15[a_bg];[{audio_input_idx}:a]volume=1.8,apad=pad_dur=1000[a_km];[a_bg][a_km]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+        else:
+            audio_mix = f"[{audio_input_idx}:a]volume=1.8,apad=pad_dur=1000[aout]"
         filter_complex = f"{filter_complex};{audio_mix}" if filter_complex else f"[0:v]null[vout];{audio_mix}"
         if not out_pad or out_pad == '[0:v]':
             out_pad = '[vout]'
@@ -978,8 +1071,8 @@ def _render_direct_fast(
         '-threads', '4',
         '-crf', '23',
         '-pix_fmt', 'yuv420p',
-        '-profile:v', 'main',
-        '-level', '4.0',
+        '-profile:v', 'baseline',
+        '-level', '3.1',
         '-shortest',
         '-movflags', '+faststart',
         output_video_path
@@ -1006,14 +1099,15 @@ def _render_direct_fast(
     advancer_thread.start()
 
     try:
-        # Non-blocking subprocess execution with Popen.communicate to completely avoid pipe buffer deadlock
+        # Non-blocking subprocess execution with stderr capture for diagnostics
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        stderr_out = b""
         try:
-            _, stderr_bytes = proc.communicate(timeout=60)
+            _, stderr_out = proc.communicate(timeout=180)
             ret_code = proc.returncode
         except subprocess.TimeoutExpired:
             proc.kill()
-            _, _ = proc.communicate()
+            _, stderr_out = proc.communicate()
             ret_code = -1
 
         stop_event.set()
@@ -1021,7 +1115,7 @@ def _render_direct_fast(
 
         ok = (ret_code == 0) and os.path.exists(output_video_path) and os.path.getsize(output_video_path) > 0
         if not ok:
-            print(f"[FFmpeg Warning] Complex render failed, executing safe fast copy mux...", flush=True)
+            print(f"[FFmpeg Warning] Complex render failed (rc={ret_code}): {stderr_out.decode('utf-8', errors='ignore')[-500:]}", flush=True)
             fallback_cmd = [ff, '-y', '-nostdin', '-i', input_video_path]
             if has_custom_audio:
                 fallback_cmd.extend([
@@ -1099,7 +1193,7 @@ def render_final_video(
         if audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100:
             fb_cmd.extend([
                 '-i', audio_path,
-                '-filter_complex', '[1:a]volume=1.6[aout]',
+                '-filter_complex', '[0:a]volume=0.15[a_bg];[1:a]volume=1.8[a_km];[a_bg][a_km]amix=inputs=2:duration=first:dropout_transition=2[aout]',
                 '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
                 '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
                 '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',

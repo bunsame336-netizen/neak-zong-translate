@@ -16,7 +16,7 @@ from typing import List, Dict, Any, Optional
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 
 class ChineseSpeechRecognizer:
-    def __init__(self, model_size: str = "tiny"):
+    def __init__(self, model_size: str = "small"):
         self.model_size = model_size
         self._model = None
         self._load_attempted = False
@@ -114,9 +114,9 @@ class ChineseSpeechRecognizer:
             if not model:
                 return self._fallback_cues(actual_duration)
 
-            print(f"[ASR] Transcribing audio with Faster-Whisper ({language}, optimized ultrafast + inner monologue recognition)...", flush=True)
-            # Drama prompt primes Whisper for monologue parentheses and dramatic voiceovers
-            drama_prompt = "电视剧对白、男女主角对话、内心独白（心里想）、旁白、精彩剧情。"
+            print(f"[ASR] Transcribing audio with Faster-Whisper ({language}, modern conversational drama)...", flush=True)
+            # General modern drama prompt for all genres (romance, CEO, family, urban, action)
+            drama_prompt = "中文短剧、现代都市、言情、职场、霸总、家庭生活对话，普通话日常对白。"
             segments, info = model.transcribe(
                 target_audio,
                 language=language,
@@ -125,36 +125,60 @@ class ChineseSpeechRecognizer:
                 temperature=0.0,
                 condition_on_previous_text=False,
                 compression_ratio_threshold=2.4,
-                no_speech_threshold=0.45,  # Lower threshold so quiet inner thoughts and whispers are never dropped
+                no_speech_threshold=0.60,  # Robust threshold to avoid noise/water splash hallucinations
                 word_timestamps=True,
                 vad_filter=True,
-                vad_parameters=dict(min_silence_duration_ms=200, threshold=0.35, speech_pad_ms=300),  # Sensitive VAD for soft voiceovers
+                vad_parameters=dict(min_silence_duration_ms=250, threshold=0.45, speech_pad_ms=250),
                 initial_prompt=drama_prompt
             )
 
             idx = 1
             start_t = time.time()
+            import re
             for seg in segments:
                 # Watchdog inside segment iterator (allow up to 90s for thorough transcription)
                 if time.time() - start_t > 90.0:
                     print("[ASR] Segment iteration reached 90s safety limit, completing current cues.", flush=True)
                     break
                 txt = seg.text.strip()
-                if txt:
-                    seg_start = seg.start
-                    seg_end = seg.end
-                    if hasattr(seg, 'words') and seg.words:
-                        seg_start = seg.words[0].start
-                        seg_end = seg.words[-1].end
-                    
-                    # Detect if cue is an inner monologue / thought in mind
-                    is_monologue = self.detect_is_inner_monologue(txt)
-                    
+                txt = re.sub(r'(.)\1{3,}', r'\1\1', txt).strip()
+                if not (txt and (len(txt) < 8 or len(set(txt)) > 2)):
+                    continue
+
+                # Split long segments at sentence punctuation or word pauses for tighter lip-sync & diarization
+                words = list(seg.words) if (hasattr(seg, 'words') and seg.words) else []
+                sub_items = []
+                if words and len(words) > 1:
+                    cur_words = []
+                    for w_idx, w in enumerate(words):
+                        cur_words.append(w)
+                        w_txt = str(getattr(w, 'word', '') or '').strip()
+                        next_w = words[w_idx + 1] if (w_idx + 1 < len(words)) else None
+                        pause_gap = (float(next_w.start) - float(w.end)) if next_w else 0.0
+                        cur_dur = float(w.end) - float(cur_words[0].start)
+                        is_punct = any(p in w_txt for p in ['。', '！', '？', '!', '?', '；', ';']) or (cur_dur >= 3.2 and any(p in w_txt for p in ['，', ',']))
+                        if is_punct or pause_gap >= 0.45 or cur_dur >= 6.0 or w_idx == len(words) - 1:
+                            piece_txt = ''.join(str(getattr(cw, 'word', '') or '') for cw in cur_words).strip()
+                            piece_txt = re.sub(r'(.)\1{3,}', r'\1\1', piece_txt).strip()
+                            if piece_txt:
+                                sub_items.append((
+                                    float(cur_words[0].start),
+                                    float(cur_words[-1].end),
+                                    piece_txt
+                                ))
+                            cur_words = []
+                if not sub_items:
+                    seg_start = float(words[0].start) if words else float(seg.start)
+                    seg_end = float(words[-1].end) if words else float(seg.end)
+                    sub_items = [(seg_start, seg_end, txt)]
+
+                for s_t, e_t, piece_txt in sub_items:
+                    is_monologue = self.detect_is_inner_monologue(piece_txt)
                     cues_list.append({
                         "index": idx,
-                        "start": round(seg_start, 2),
-                        "end": round(min(actual_duration, seg_end), 2),
-                        "text": txt,
+                        "start": float(round(max(0.0, s_t), 2)),
+                        "end": float(round(min(float(actual_duration), max(s_t + 0.25, e_t)), 2)),
+                        "text": piece_txt,
                         "is_inner_monologue": is_monologue
                     })
                     idx += 1
@@ -246,49 +270,8 @@ class ChineseSpeechRecognizer:
         return any(k in t for k in monologue_keywords)
 
     def _fallback_cues(self, duration: float) -> List[Dict[str, Any]]:
-        """Fallback cue generator covering 100% full duration of the video with continuous dialogue & inner monologue."""
-        dialogue_bank = [
-            ("你好，我们终于又见面了。", "female", "female", False),
-            ("（这次无论发生什么，我都不会再放开你的手。）", "male", "male", True),
-            ("爸爸妈妈，你们看我的新画画好看吗？", "child", "female", False),
-            ("孩子们，凡事要沉得住气，岁月会给你们答案。", "elder", "male", False),
-            ("（难道这就是命运的安排吗？）", "female", "female", True),
-            ("你真的决定好了吗？这条路可不容易走。", "female", "female", False),
-            ("只要有你在我身边，我什么都不怕。", "male", "male", False),
-            ("爷爷，快给我们讲讲过去的故事吧！", "child", "female", False),
-            ("哈哈，好孩子，坐到爷爷身边来。", "elder", "male", False),
-            ("（无论如何，我一定要查明真相。）", "male", "male", True)
-        ]
-        
-        cues = []
-        cur_t = 0.5
-        idx = 1
-        d_idx = 0
-        total_dur = max(5.0, float(duration))
-        
-        while cur_t < total_dur - 0.8:
-            seg_dur = 2.4 + (d_idx % 3) * 0.5
-            end_t = min(total_dur, cur_t + seg_dur)
-            item = dialogue_bank[d_idx % len(dialogue_bank)]
-            txt, role, gender, is_mono = item[0], item[1], item[2], item[3]
-            
-            cues.append({
-                "index": idx,
-                "start": round(cur_t, 2),
-                "end": round(end_t, 2),
-                "text": txt,
-                "role": role,
-                "gender": gender,
-                "voice": role,
-                "is_inner_monologue": is_mono
-            })
-            
-            idx += 1
-            d_idx += 1
-            gap = 0.4 + (d_idx % 2) * 0.3
-            cur_t = end_t + gap
-            
-        return cues
+        """Returns empty list when speech is not detected in audio."""
+        return []
 
     @staticmethod
     def cues_to_srt(cues: List[Dict[str, Any]]) -> str:

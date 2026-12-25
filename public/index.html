@@ -140,125 +140,122 @@
       outline: none !important;
     }
 
-    /* ⚡ REFINED SPONSOR (90% ROOMY GOLD RIBBON & BADGE, METALLIC SHIMMER) */
-    #sponsor-overlay-element {
-      position: absolute !important;
-      left: 50% !important;
-      top: 86% !important;
-      transform: translate(-50%, -50%) !important;
-      width: 90% !important;
-      max-width: 90% !important;
-      min-width: 90% !important;
-      margin: 0 auto !important;
-      display: none;
-      justify-content: center !important;
-      align-items: center !important;
-      pointer-events: auto !important;
-      cursor: grab !important;
-      z-index: 25 !important;
-      box-sizing: border-box !important;
-    }
-    #sponsor-overlay-element.active-visible {
-      display: flex !important;
-    }
-    .sponsor-banner-bar {
-      position: relative !important;
-      overflow: hidden !important;
-      max-width: 100% !important;
-      width: 100% !important;
-      margin: 0 auto !important;
-      background: linear-gradient(135deg, rgba(20, 15, 6, 0.94), rgba(42, 32, 10, 0.96)) !important;
-      border: 1.8px solid #fbbf24 !important;
-      border-radius: 12px !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      padding: 5px 10px !important;
-      display: flex !important;
-      flex-direction: row !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-      gap: 8px !important;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 14px rgba(245, 158, 11, 0.45), inset 0 0 10px rgba(251, 191, 36, 0.25) !important;
-      box-sizing: border-box !important;
-      animation: sponsor-gentle-float 3s ease-in-out infinite, sponsor-gold-glow 2.5s ease-in-out infinite !important;
-      transform-origin: center center !important;
-      will-change: transform, opacity !important;
-    }
-    .sponsor-shimmer-sweep {
-      position: absolute !important;
-      top: 0 !important;
-      left: -120% !important;
-      width: 60% !important;
-      height: 100% !important;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), rgba(251, 191, 36, 0.6), transparent) !important;
-      transform: skewX(-25deg) !important;
-      animation: gold-light-sweep 3.2s infinite !important;
-      pointer-events: none !important;
-      z-index: 1 !important;
-    }
-    .sponsor-badge-col {
+    /* Ribbon styles unified in #gold-3d-ribbon-rules below */
+
+    .ribbon-badge-left, .ribbon-badge-right {
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
       width: 26px !important;
       height: 26px !important;
       border-radius: 50% !important;
-      background: linear-gradient(135deg, #f59e0b, #d97706) !important;
-      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6) !important;
-      flex-shrink: 0 !important;
-      z-index: 2 !important;
-    }
-    .sponsor-badge-icon {
-      font-size: 14px !important;
+      background: linear-gradient(135deg, #2b1d03, #4a3407) !important;
+      border: 1.5px solid #fff5a6 !important;
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.7) !important;
+      font-size: 13px !important;
       line-height: 1 !important;
-      display: inline-block !important;
+      flex-shrink: 0 !important;
+      z-index: 27 !important;
     }
+
     .sponsor-text-col {
       display: flex !important;
       flex-direction: column !important;
-      align-items: flex-start !important;
+      align-items: center !important;
       justify-content: center !important;
-      text-align: left !important;
+      text-align: center !important;
       flex: 1 !important;
       min-width: 0 !important;
-      white-space: nowrap !important;
-      z-index: 2 !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 4px !important;
+      margin: 0 4px !important;
+      box-shadow: none !important;
+      overflow: hidden !important;
+      position: relative !important;
+      z-index: 27 !important;
     }
-    .sponsor-top-tag, #sponsor-top-tag {
-      color: #fde047 !important;
-      font-weight: 800 !important;
-      font-size: clamp(9.5px, 2.8vw, 11px) !important;
+
+    /* Dynamic Slide-Up / Fade-in Text Animation */
+    @keyframes slideUpFadeIn {
+      0% {
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+      }
+      15% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      85% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-12px) scale(0.96);
+      }
+    }
+
+    .sponsor-phrase {
+      display: none !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      width: 100% !important;
       line-height: 1.25 !important;
-      letter-spacing: 0.1px !important;
+    }
+    .sponsor-phrase.active {
+      display: flex !important;
+      animation: slideUpFadeIn 3s cubic-bezier(0.2, 0.9, 0.3, 1) infinite !important;
+    }
+
+    .sponsor-top-tag, #sponsor-top-tag {
+      color: #3b1e03 !important;
+      font-weight: 900 !important;
+      font-size: 11.5px !important;
+      letter-spacing: 0.2px !important;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 -1px 0 rgba(0, 0, 0, 0.2) !important;
       white-space: nowrap !important;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.85) !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 100% !important;
     }
     .sponsor-bottom-tag, #sponsor-bottom-tag {
-      color: #38bdf8 !important;
-      font-weight: 700 !important;
-      font-size: clamp(9.5px, 2.8vw, 11px) !important;
-      line-height: 1.25 !important;
-      letter-spacing: 0.2px !important;
+      color: #1a0f02 !important;
+      font-weight: 800 !important;
+      font-size: 10.5px !important;
+      letter-spacing: 0.3px !important;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) !important;
       white-space: nowrap !important;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.85) !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 100% !important;
     }
-    @keyframes gold-light-sweep {
-      0% { left: -120%; }
-      35%, 100% { left: 160%; }
+
+    /* Shimmer Light Sweep across Ribbon */
+    .sponsor-shimmer-sweep {
+      position: absolute !important;
+      top: 0 !important;
+      left: -150% !important;
+      width: 50% !important;
+      height: 100% !important;
+      background: linear-gradient(
+        90deg, 
+        transparent 0%, 
+        rgba(255, 255, 255, 0.2) 20%, 
+        rgba(255, 255, 255, 0.85) 50%, 
+        rgba(255, 240, 180, 0.5) 75%, 
+        transparent 100%
+      ) !important;
+      transform: skewX(-25deg) !important;
+      animation: ribbonShimmerSweep 3s infinite linear !important;
+      pointer-events: none !important;
+      z-index: 28 !important;
     }
-    @keyframes sponsor-gentle-float {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-2.5px); }
-    }
-    @keyframes sponsor-gold-glow {
-      0%, 100% {
-        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 12px rgba(245, 158, 11, 0.4);
-        border-color: #f59e0b;
-      }
-      50% {
-        box-shadow: 0 4px 22px rgba(0, 0, 0, 0.9), 0 0 24px rgba(251, 191, 36, 0.8), inset 0 0 12px rgba(251, 191, 36, 0.4);
-        border-color: #fde047;
-      }
+    @keyframes ribbonShimmerSweep {
+      0% { left: -150%; }
+      35%, 100% { left: 220%; }
     }
     /* ⚡ DYNAMIC UNROLL & ROLL-UP SPONSOR ANIMATION WITH TEXT GLOW */
     @keyframes sponsor-unroll-open {
@@ -738,14 +735,29 @@
       transform: scale(0.92) !important;
     }
 
-    /* Pure Blur Box without text (Strictly bounded to Video Frame) */
-    #blur-overlay-box, .blur-mask, #blur-box {
-      border: 1.5px dashed var(--neon-cyan-bright) !important;
-      background: rgba(0, 0, 0, 0.4) !important;
+    /* Pure Frosted Blur Box (No forced black rectangle; dashed handles only when editing Blur tab) */
+    #blur-overlay-box, #blur-box-element, .blur-mask, #blur-box {
+      border: none !important;
+      background-color: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       max-width: 100% !important;
       max-height: 100% !important;
       box-sizing: border-box !important;
       overflow: hidden !important;
+    }
+    #blur-box-element .resizer-handle,
+    #blur-overlay-box .resizer-handle {
+      display: none !important;
+    }
+    #blur-box-element.blur-editing,
+    #blur-overlay-box.blur-editing {
+      border: 1.5px dashed var(--neon-cyan-bright) !important;
+      box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.25) !important;
+    }
+    #blur-box-element.blur-editing .resizer-handle,
+    #blur-overlay-box.blur-editing .resizer-handle {
+      display: block !important;
     }
     .blur-watermark-label {
       display: none !important;
@@ -785,31 +797,543 @@
 @keyframes sponsor-unroll-open {
   0% {
     opacity: 0;
-    transform: scaleX(0);
+    transform: scale(0.85);
   }
   100% {
     opacity: 1;
-    transform: scaleX(1);
+    transform: scale(1);
   }
 }
 
 @keyframes sponsor-rollup-close {
   0% {
     opacity: 1;
-    transform: scaleX(1);
+    transform: scale(1);
   }
   100% {
     opacity: 0;
-    transform: scaleX(0);
+    transform: scale(0.85);
   }
 }
 
 #sponsor-box.sponsor-entering, .sponsor-container.sponsor-entering, .sponsor-banner-bar.sponsor-entering {
-  animation: sponsor-unroll-open 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+  animation: sponsor-unroll-open 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+  transform-origin: center center !important;
 }
 
 #sponsor-box.sponsor-exiting, .sponsor-container.sponsor-exiting, .sponsor-banner-bar.sponsor-exiting {
-  animation: sponsor-rollup-close 0.5s ease-in forwards !important;
+  animation: sponsor-rollup-close 0.3s ease-in forwards !important;
+  transform-origin: center center !important;
+}
+
+</style>
+<style id="gold-3d-ribbon-rules">
+/* ══════════════════════════════════════════════════════════════
+   👑 AUTHENTIC 3D METALLIC GOLD CURVED RIBBON BANNER (100% CENTERED)
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  position: absolute !important;
+  left: 50% !important;
+  top: 86% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: 90% !important;
+  max-width: 92% !important;
+  min-width: 86% !important;
+  min-height: 42px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: none;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  pointer-events: auto !important;
+  cursor: grab !important;
+  z-index: 35 !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.8)) !important;
+  transition: top 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#sponsor-overlay-element.pos-top {
+  top: 14% !important;
+  bottom: auto !important;
+}
+
+#sponsor-overlay-element.pos-bottom {
+  top: 86% !important;
+  bottom: auto !important;
+}
+
+/* Authentic Sleek Modern TikTok Drama Sponsor Banner */
+.ribbon-wing-left, .ribbon-tail-left,
+.ribbon-fold-left,
+.ribbon-wing-right, .ribbon-tail-right,
+.ribbon-fold-right,
+.ribbon-badge-left, .ribbon-badge-right {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.sponsor-banner-bar, .gold-ribbon {
+  position: relative !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  min-height: 42px !important;
+  height: auto !important;
+  background: rgba(10, 15, 28, 0.92) !important;
+  border-radius: 8px !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.85) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8), 0 0 12px rgba(245, 158, 11, 0.35) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 6px 14px !important;
+  box-sizing: border-box !important;
+  z-index: 10 !important;
+  overflow: hidden !important;
+  transform: none !important;
+}
+
+/* 3D Gold Shimmer Reflection Sweep */
+.sponsor-banner-bar::after, .sponsor-shimmer-sweep {
+  content: '' !important;
+  position: absolute !important;
+  top: -50% !important;
+  left: -70% !important;
+  width: 45% !important;
+  height: 200% !important;
+  background: linear-gradient(
+    90deg, 
+    transparent 0%, 
+    rgba(255, 255, 255, 0.25) 25%, 
+    rgba(255, 255, 255, 0.9) 50%, 
+    rgba(255, 245, 180, 0.4) 75%, 
+    transparent 100%
+  ) !important;
+  transform: rotate(25deg) !important;
+  animation: goldShimmer 3s infinite linear !important;
+  pointer-events: none !important;
+  z-index: 10 !important;
+}
+
+@keyframes goldShimmer {
+  0% { left: -70%; }
+  35%, 100% { left: 150%; }
+}
+
+.sponsor-text-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  padding: 0 6px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 12 !important;
+}
+
+.sponsor-phrase {
+  display: none !important;
+  width: 100% !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  animation: ribbonPhrasePop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes ribbonPhrasePop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 3D Engraved Typography for Gold Ribbon */
+.sponsor-top-tag, #sponsor-top-tag {
+  color: #fbbf24 !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95), 0 0 2px #000000 !important;
+  line-height: 1.3 !important;
+  text-align: center !important;
+  letter-spacing: 0.3px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+.sponsor-bottom-tag, #sponsor-bottom-tag {
+  color: #38bdf8 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95), 0 0 2px #000000 !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  margin-top: 2px !important;
+  letter-spacing: 0.2px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+</style>
+<style>
+/* ==========================================================================
+   💎 VIP MODERN DRAMA SPONSOR BANNER (Kinetic Bounce, Gold Neon Runner, Wobble Icons)
+   ========================================================================== */
+
+/* 1. Main VIP Glassmorphism Container with Shimmering Gold Border */
+.sponsor-banner-bar, .gold-ribbon, #sponsor-box {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 28px !important;
+  height: auto !important;
+  background: linear-gradient(135deg, rgba(10, 15, 28, 0.94) 0%, rgba(20, 25, 45, 0.96) 50%, rgba(10, 15, 28, 0.94) 100%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(251, 191, 36, 0.80) !important;
+  box-shadow: 
+    0 4px 16px rgba(0, 0, 0, 0.65),
+    0 0 10px rgba(245, 158, 11, 0.35) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 10px !important;
+  box-sizing: border-box !important;
+  z-index: 10 !important;
+  overflow: hidden !important;
+  animation: sponsorGoldBorderPulse 3s ease-in-out infinite alternate !important;
+}
+
+/* Moving Gold Laser Border Beam Sweep */
+.sponsor-banner-bar::before {
+  content: '' !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: -100% !important;
+  width: 100% !important;
+  height: 2.5px !important;
+  background: linear-gradient(90deg, transparent, #fef08a, #f59e0b, #ffffff, transparent) !important;
+  animation: goldLaserSweepTop 3s linear infinite !important;
+  z-index: 11 !important;
+}
+
+.sponsor-banner-bar::after {
+  content: '' !important;
+  position: absolute !important;
+  bottom: 0 !important;
+  right: -100% !important;
+  width: 100% !important;
+  height: 2.5px !important;
+  background: linear-gradient(90deg, transparent, #38bdf8, #00f2fe, #ffffff, transparent) !important;
+  animation: goldLaserSweepBottom 3s linear infinite !important;
+  z-index: 11 !important;
+}
+
+@keyframes goldLaserSweepTop {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+@keyframes goldLaserSweepBottom {
+  0% { right: -100%; }
+  100% { right: 100%; }
+}
+
+@keyframes sponsorGoldBorderPulse {
+  0% {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7), 0 0 12px rgba(245, 158, 11, 0.35), inset 0 0 8px rgba(251, 191, 36, 0.15);
+    border-color: rgba(245, 158, 11, 0.6);
+  }
+  100% {
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85), 0 0 24px rgba(251, 191, 36, 0.75), inset 0 0 16px rgba(251, 191, 36, 0.35);
+    border-color: rgba(253, 224, 71, 0.95);
+  }
+}
+
+
+/* 3. Kinetic Bouncing Text (អក្សរលោតរស់រវើក មួយពាក្យៗ / មួយជួរៗ) */
+.sponsor-text-col, #sponsor-rotator-col {
+  flex: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 8px !important;
+  overflow: hidden !important;
+}
+
+.sponsor-top-tag, #sponsor-top-tag {
+  color: #fbbf24 !important;
+  font-family: 'Kantumruy Pro', sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.8), 0 0 20px rgba(251, 191, 36, 0.4) !important;
+  line-height: 1.3 !important;
+  text-align: center !important;
+  letter-spacing: 0.3px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  display: inline-block !important;
+  animation: kineticTextBounceTop 1.6s ease-in-out infinite !important;
+}
+
+.sponsor-bottom-tag, #sponsor-bottom-tag {
+  color: #38bdf8 !important;
+  font-family: 'Kantumruy Pro', sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.8), 0 0 16px rgba(14, 165, 233, 0.4) !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  margin-top: 1px !important;
+  letter-spacing: 0.3px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  display: inline-block !important;
+  animation: kineticTextBounceBottom 1.6s ease-in-out infinite 0.8s !important;
+}
+
+@keyframes kineticTextBounceTop {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.6));
+  }
+  30% {
+    transform: translateY(-3.5px) scale(1.05);
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.95));
+  }
+  60% {
+    transform: translateY(1px) scale(0.98);
+  }
+}
+
+@keyframes kineticTextBounceBottom {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.6));
+  }
+  30% {
+    transform: translateY(-3px) scale(1.04);
+    filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.95));
+  }
+  60% {
+    transform: translateY(0.8px) scale(0.98);
+  }
+}
+
+/* 4. Phrases Dynamic Transition */
+.sponsor-phrase {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  animation: phrase3DEnter 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}
+
+@keyframes phrase3DEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+</style>
+<style id="clean-sponsor-fix">
+/* ══════════════════════════════════════════════════════════════
+   💎 CUTE, COMPACT & LOCKED BOTTOM SPONSOR PILL (STATIONARY)
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 8px !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: 82% !important;
+  min-width: 120px !important;
+  height: auto !important;
+  min-height: 22px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: none;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: none !important;
+  cursor: default !important;
+  z-index: 35 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.78)) !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#sponsor-overlay-element.pos-top,
+#sponsor-overlay-element.pos-bottom {
+  top: auto !important;
+  bottom: 8px !important;
+}
+
+.sponsor-banner-bar, .gold-ribbon, #sponsor-box {
+  position: relative !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 22px !important;
+  height: auto !important;
+  background: linear-gradient(135deg, rgba(10, 15, 28, 0.88) 0%, rgba(24, 18, 40, 0.92) 50%, rgba(10, 15, 28, 0.88) 100%) !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(251, 191, 36, 0.88) !important;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.7),
+    0 0 8px rgba(245, 158, 11, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 5px !important;
+  padding: 2px 8px !important;
+  box-sizing: border-box !important;
+  z-index: 10 !important;
+  overflow: hidden !important;
+  animation: none !important;
+}
+
+.sponsor-banner-bar::before,
+.sponsor-banner-bar::after,
+.sponsor-shimmer-sweep {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+}
+
+.sponsor-badge-3d {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 9px !important;
+  box-shadow: 0 0 5px rgba(251, 191, 36, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  flex-shrink: 0 !important;
+  z-index: 5 !important;
+}
+
+.sponsor-badge-3d.left-badge {
+  background: linear-gradient(135deg, #fbbf24, #b45309) !important;
+}
+
+.sponsor-badge-3d.right-badge {
+  background: linear-gradient(135deg, #00f2fe, #0284c7) !important;
+  box-shadow: 0 0 5px rgba(0, 242, 254, 0.5) !important;
+}
+
+.sponsor-text-col, #sponsor-rotator-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 0 2px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 5 !important;
+  overflow: hidden !important;
+}
+
+.sponsor-phrase {
+  display: none !important;
+  width: 100% !important;
+  animation: none !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  animation: none !important;
+}
+
+.sponsor-top-tag, #sponsor-top-tag {
+  color: #fbbf24 !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  letter-spacing: 0.1px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  animation: none !important;
+}
+
+.sponsor-bottom-tag, #sponsor-bottom-tag {
+  color: #38bdf8 !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  margin-top: 1px !important;
+  letter-spacing: 0.1px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  animation: none !important;
 }
 
 </style>
@@ -876,17 +1400,17 @@
       <div class="video-stage-card">
         <div class="video-stage-viewport" id="video-viewport">
           <!-- Tap-to-Upload Empty State Placeholder with Full Touch Overlay -->
-          <div class="video-upload-placeholder" id="video-placeholder" style="position: relative; cursor: pointer;">
+          <div class="video-upload-placeholder" id="video-placeholder" style="position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 280px; background: rgba(15, 23, 42, 0.7); border: 2px dashed rgba(168, 85, 247, 0.4); border-radius: 12px;">
             <input type="file" id="videoInput" accept="video/*" onchange="handleVideoUpload(this)" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; z-index: 50; cursor: pointer;">
-            <div class="placeholder-icon">🎬</div>
-            <div class="placeholder-title">ចុចរើសវីដេអូចិន (MP4)</div>
-            <div class="placeholder-sub">Live Preview 9:16 បញ្ឈរធំច្បាស់ (0.1s Instant Play)</div>
-            <div style="margin-top: 8px; background: linear-gradient(135deg, #00f2fe, #a855f7); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; pointer-events: none;">
+            <div class="placeholder-icon" style="font-size: 2.5rem; margin-bottom: 8px;">🎬</div>
+            <div class="placeholder-title" style="font-size: 1rem; font-weight: 700; color: #fff;">ចុចរើសវីដេអូចិន (MP4)</div>
+            <div class="placeholder-sub" style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">Live Preview 9:16 បញ្ឈរធំច្បាស់ (0.1s Instant Play)</div>
+            <div style="margin-top: 12px; background: linear-gradient(135deg, #00f2fe, #a855f7); color: #fff; padding: 8px 20px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; pointer-events: none; box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);">
               📂 ប៉ះជ្រើសរើសវីដេអូ MP4
             </div>
           </div>
 
-          <video id="previewVideo" playsinline webkit-playsinline preload="auto" style="display:none; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer;"></video>
+          <video id="previewVideo" src="" playsinline webkit-playsinline preload="metadata" style="display: none; width: 100%; height: 100%; object-fit: contain; background: #000; cursor: pointer; z-index: 2;"></video>
 
           <!-- LIVE INTERACTIVE OVERLAYS LAYER -->
           <div class="video-overlay-layer" id="video-overlay-layer">
@@ -908,7 +1432,7 @@
             </div>
 
             <!-- 3. Static Text Overlay (Dual-Tone) - Default: OFF -->
-            <div class="interactive-overlay" id="text-overlay-element" title="អូសរំកិលអក្សរលើវីដេអូ" style="display: none !important;">
+            <div class="interactive-overlay" id="text-overlay-element" title="អូសរំកិលអក្សរលើវីដេអូ" style="display: none;">
               <div class="rendered-text-content" id="rendered-text-val">
                 <span id="text-part1-preview" class="text-preview-part1">នាគហ្សង</span>
                 <span id="text-part2-preview" class="text-preview-part2"> បកប្រែ</span>
@@ -922,28 +1446,27 @@
               </div>
             </div>
 
-            <!-- 5. Custom Sponsor Banner Overlay (90% Roomy Dynamic Rotator) - Default: OFF -->
+            <!-- 5. Custom Sponsor Banner Overlay (Sleek Modern TikTok Drama Sponsor Bar) - Default: OFF -->
             <div class="interactive-overlay sponsor-container" id="sponsor-overlay-element" style="display: none;">
-              <div class="sponsor-banner-bar gold-ribbon" id="sponsor-banner-bar">
-                <div class="sponsor-shimmer-sweep"></div>
-                <div class="sponsor-badge-col">
-                  <span class="sponsor-badge-icon">👑</span>
-                </div>
+              <div class="sponsor-banner-bar" id="sponsor-banner-bar">
+                <div class="sponsor-badge-3d left-badge">👑</div>
                 <div class="sponsor-text-col" id="sponsor-rotator-col">
                   <div class="sponsor-phrase sponsor-phrase-1 active" id="sponsor-phrase-1">
                     <div class="sponsor-top-tag" id="sponsor-top-tag">✨ ទទួលផ្សាយពាណិជ្ជកម្ម / Sponsor</div>
-                    <div class="sponsor-bottom-tag" id="sponsor-bottom-tag">📞 088 9 111 400 | Telegram</div>
+                    <div class="sponsor-bottom-tag" id="sponsor-bottom-tag">📞 088 9 111 400 • Telegram: @KH_Admin168</div>
                   </div>
                   <div class="sponsor-phrase sponsor-phrase-2" id="sponsor-phrase-2">
-                    <div class="sponsor-top-tag">🔥 ផ្សព្វផ្សាយផលិតផល និងសេវាកម្ម</div>
-                    <div class="sponsor-bottom-tag">💬 ឆាតមកឥឡូវនេះ: @KH_Admin168</div>
+                    <div class="sponsor-top-tag">🔥 ផ្សព្វផ្សាយផលិតផលទូទាំងប្រទេស</div>
+                    <div class="sponsor-bottom-tag">💬 ទំនាក់ទំនង: 088 9 111 400 • @KH_Admin168</div>
                   </div>
                   <div class="sponsor-phrase sponsor-phrase-3" id="sponsor-phrase-3">
-                    <div class="sponsor-top-tag">👑 នាគហ្សង បកប្រែរឿងភាគ AI</div>
-                    <div class="sponsor-bottom-tag">⚡ ទំនាក់ទំនងផ្សាយ: 088 9 111 400</div>
+                    <div class="sponsor-top-tag">🎬 នាគហ្សង បកប្រែរឿងភាគ AI VIP</div>
+                    <div class="sponsor-bottom-tag">⚡ Telegram: @KH_Admin168 • 088 9 111 400</div>
                   </div>
                 </div>
+                <div class="sponsor-badge-3d right-badge">💎</div>
               </div>
+            </div>
             </div>
 
           </div>
@@ -1163,9 +1686,20 @@
           </div>
         </div>
 
-        <!-- Text Position Sliders (2 Columns: X and Y) -->
+        <!-- Text Position Sliders (2 Columns: X and Y) + Presets (Top / Center / Bottom) -->
         <div class="slider-group-box" style="margin-top: 3px;">
           <div class="slider-group-title">📐 ទីតាំងអក្សរ (X, Y)</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 4px;">
+            <button type="button" id="text-pos-top" class="btn-ctrl" style="justify-content: center; font-size: 0.62rem; height: 26px; padding: 0;" onclick="setTextPositionPreset('top')">
+              ⬆️ លើ (Top)
+            </button>
+            <button type="button" id="text-pos-center" class="btn-ctrl" style="justify-content: center; font-size: 0.62rem; height: 26px; padding: 0;" onclick="setTextPositionPreset('center')">
+              ⏺️ កណ្តាល
+            </button>
+            <button type="button" id="text-pos-bottom" class="btn-ctrl active" style="justify-content: center; font-size: 0.62rem; height: 26px; padding: 0;" onclick="setTextPositionPreset('bottom')">
+              ⬇️ ក្រោម (Bottom)
+            </button>
+          </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
             <div class="form-row">
               <div class="form-label">
@@ -1308,13 +1842,14 @@
               <input type="range" min="0" max="600" step="2" value="15" class="cyber-slider" id="blur-y-slider" oninput="updateBlurBox()">
             </div>
           </div>
-          <!-- Quick Corners -->
-          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 3px;">
+          <!-- Quick Corners & Chinese Subtitle Preset -->
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 3px;">
             <button type="button" class="btn-ctrl" style="justify-content: center; font-size: 0.60rem; height: 22px;" onclick="setBlurCorner('top-left')">↖ លើឆ្វេង</button>
             <button type="button" class="btn-ctrl" style="justify-content: center; font-size: 0.60rem; height: 22px;" onclick="setBlurCorner('top-right')">↗ លើស្ដាំ</button>
             <button type="button" class="btn-ctrl" style="justify-content: center; font-size: 0.60rem; height: 22px; background: rgba(0, 242, 254, 0.25); border-color: #00f2fe; color: #38bdf8; font-weight: bold;" onclick="centerBlurBox()">🎯 កណ្តាល</button>
             <button type="button" class="btn-ctrl" style="justify-content: center; font-size: 0.60rem; height: 22px;" onclick="setBlurCorner('bottom-left')">↙ ក្រោមឆ្វេង</button>
             <button type="button" class="btn-ctrl" style="justify-content: center; font-size: 0.60rem; height: 22px;" onclick="setBlurCorner('bottom-right')">↘ ក្រោមស្ដាំ</button>
+            <button type="button" class="btn-ctrl" style="justify-content: center; font-size: 0.60rem; height: 22px; background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fbbf24; font-weight: bold;" onclick="setBlurCorner('subtitle')">💬 អក្សរចិន</button>
           </div>
         </div>
 
@@ -1333,9 +1868,9 @@
             <div class="form-row">
               <div class="form-label">
                 <span>ផ្ទៃខ្មៅងងឹត</span>
-                <span class="form-label-val" id="blur-tint-val">40%</span>
+                <span class="form-label-val" id="blur-tint-val">5%</span>
               </div>
-              <input type="range" min="0" max="100" step="2" value="40" class="cyber-slider" id="blur-tint-slider"
+              <input type="range" min="0" max="100" step="2" value="5" class="cyber-slider" id="blur-tint-slider"
                 oninput="updateBlurTint(this.value)">
             </div>
           </div>
@@ -1396,9 +1931,9 @@
           <div class="form-row">
             <div class="form-label">
               <span>ទំហំអក្សរ Sponsor (Font Size)</span>
-              <span class="form-label-val" id="sponsor-size-val">11px</span>
+              <span class="form-label-val" id="sponsor-size-val">9px</span>
             </div>
-            <input type="range" min="9" max="16" step="1" value="11" class="cyber-slider" id="sponsor-size-slider" oninput="document.getElementById('sponsor-size-val').innerText = this.value + 'px'; updateSponsorContent();">
+            <input type="range" min="7" max="13" step="1" value="9" class="cyber-slider" id="sponsor-size-slider" oninput="document.getElementById('sponsor-size-val').innerText = this.value + 'px'; updateSponsorContent();">
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
@@ -1413,9 +1948,9 @@
             <div class="form-row">
               <div class="form-label">
                 <span>លើ-ក្រោម (Y)</span>
-                <span class="form-label-val" id="sponsor-y-val">88%</span>
+                <span class="form-label-val" id="sponsor-y-val">91%</span>
               </div>
-              <input type="range" min="5" max="92" step="1" value="88" class="cyber-slider" id="sponsor-y-slider" oninput="document.getElementById('sponsor-y-val').innerText = this.value + '%'; updateSponsorContent();">
+              <input type="range" min="5" max="95" step="1" value="91" class="cyber-slider" id="sponsor-y-slider" oninput="document.getElementById('sponsor-y-val').innerText = this.value + '%'; updateSponsorContent();">
             </div>
           </div>
 

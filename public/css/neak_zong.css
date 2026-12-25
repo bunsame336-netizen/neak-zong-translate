@@ -518,17 +518,17 @@ header.app-header {
   display: block;
 }
 
-/* 1. Blur Box (Horizontal Rectangle for corner Watermark/Logo) */
+/* 1. Blur Box (Real Frosted Blur, no dark opaque box) */
 #blur-box-element,
 #blur-overlay-box {
   width: 140px;
   height: 45px;
   top: 15px;
   left: 15px;
-  background: rgba(0, 0, 0, 0.4);
-  background: rgba(0, 240, 255, 0.15); box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.25);
-  /* -webkit-backdrop-filter removed */
-  border: 1.5px dashed var(--neon-cyan-bright);
+  background-color: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: none;
   border-radius: 4px;
   z-index: 12;
 }
@@ -1368,22 +1368,25 @@ video::-webkit-media-controls {
   max-width: 100% !important;
   width: 100% !important;
   margin: 0 auto !important;
-  background: linear-gradient(135deg, rgba(20, 15, 6, 0.94), rgba(42, 32, 10, 0.96)) !important;
-  border: 1.8px solid #fbbf24 !important;
-  border-radius: 12px !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  padding: 5px 8px !important;
+  background: linear-gradient(135deg, #78350f 0%, #b45309 18%, #d97706 35%, #fbbf24 50%, #fef08a 62%, #f59e0b 80%, #92400e 100%) !important;
+  border: 2px solid #fef08a !important;
+  border-radius: 28px !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  padding: 7px 16px !important;
+  min-height: 52px !important;
+  height: auto !important;
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 6px !important;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 14px rgba(245, 158, 11, 0.45), inset 0 0 10px rgba(251, 191, 36, 0.25) !important;
+  justify-content: center !important;
+  text-align: center !important;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.85), 0 0 20px rgba(245, 158, 11, 0.8), inset 0 2px 3px rgba(255, 255, 255, 0.75), inset 0 -3px 8px rgba(120, 53, 15, 0.85) !important;
   box-sizing: border-box !important;
   transform-origin: center center !important;
   will-change: transform, opacity !important;
   overflow: hidden !important;
+  position: relative !important;
 }
 .sponsor-banner-bar.sponsor-entering {
   animation: sponsor-unroll-open 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
@@ -1561,13 +1564,13 @@ video::-webkit-media-controls {
    ⚡ CRITICAL MOBILE VIEWPORT FIX: PIN STICKY VIDEO & SCROLL SETTINGS
 ══════════════════════════════════════════════════════════════ */
 .video-preview-wrapper, #video-stage-container, #video-preview-wrapper,
-.video-stage-viewport, #video-viewport, .video-overlay-layer, .video-stage-card {
+.video-stage-viewport, #video-viewport, .video-stage-card {
   position: relative !important;
   overflow: hidden !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
   top: 0px !important;
-  z-index: 9999 !important;
+  z-index: 5 !important;
   background: #000 !important;
 }
 
@@ -1582,22 +1585,59 @@ video::-webkit-media-controls {
 ══════════════════════════════════════════════════════════════ */
 .video-preview-wrapper, #video-preview-wrapper,
 .video-stage-card, #video-stage-container,
-.video-stage-viewport, #video-viewport,
-.video-overlay-layer, #video-overlay-layer {
+.video-stage-viewport, #video-viewport {
   position: relative !important;
   overflow: hidden !important;
 }
 
-#blur-box-element, #blur-overlay-box, .blur-mask, #blur-box,
-#sponsor-overlay-element, .interactive-overlay {
+.video-overlay-layer, #video-overlay-layer {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 10 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+#previewVideo, #preview-video, .video-stage-viewport video {
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
   max-width: 100% !important;
   max-height: 100% !important;
+  object-fit: contain !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+  background: transparent !important;
+}
+
+#blur-box-element, #blur-overlay-box, .blur-mask, #blur-box,
+#sponsor-overlay-element, #marquee-overlay-element, #text-overlay-element, .interactive-overlay {
   box-sizing: border-box !important;
 }
 
 #blur-box-element, #blur-overlay-box {
   display: none;
   position: absolute !important;
+  width: 140px;
+  height: 45px;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 6px !important;
+  pointer-events: auto !important;
+  cursor: move !important;
+  z-index: 15 !important;
   overflow: hidden !important;
 }
 
@@ -1608,21 +1648,23 @@ video::-webkit-media-controls {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   ⚡ 90% ROOMY DYNAMIC SPONSOR BANNER & TEXT ROTATOR
+   ⚡ SLEEK COMPACT DRAMA SPONSOR BANNER & TEXT ROTATOR
 ══════════════════════════════════════════════════════════════ */
 #sponsor-overlay-element {
   position: absolute !important;
   left: 50% !important;
-  top: 86% !important;
+  top: 88% !important;
   transform: translate(-50%, -50%) !important;
-  width: 90% !important;
-  max-width: 90% !important;
-  min-width: 90% !important;
+  width: 76% !important;
+  max-width: 80% !important;
+  min-width: 140px !important;
   box-sizing: border-box !important;
   margin: 0 auto !important;
   display: none;
   justify-content: center !important;
   align-items: center !important;
+  pointer-events: auto !important;
+  cursor: grab !important;
   z-index: 25 !important;
   overflow: hidden !important;
 }
@@ -1633,10 +1675,43 @@ video::-webkit-media-controls {
   opacity: 1 !important;
 }
 
+#marquee-overlay-element {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 32px !important;
+  bottom: 12% !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  z-index: 20 !important;
+  display: none;
+}
+
+#marquee-overlay-element.active-visible {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#text-overlay-element {
+  position: absolute !important;
+  pointer-events: auto !important;
+  cursor: move !important;
+  z-index: 22 !important;
+  display: none;
+}
+
+#text-overlay-element.active-visible {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
 #sponsor-box, .sponsor-container, .sponsor-banner-bar {
   max-width: 100% !important;
   width: 100% !important;
-  font-size: 11.5px !important;
+  font-size: 10px !important;
   box-sizing: border-box !important;
   margin: 0 auto !important;
   transform-origin: center center !important;
@@ -1646,12 +1721,14 @@ video::-webkit-media-controls {
 .sponsor-text-col {
   display: flex !important;
   flex-direction: column !important;
-  align-items: flex-start !important;
+  align-items: center !important;
   justify-content: center !important;
-  text-align: left !important;
+  text-align: center !important;
   flex: 1 !important;
+  width: 100% !important;
   min-width: 0 !important;
-  height: 38px !important;
+  min-height: 24px !important;
+  height: auto !important;
   position: relative !important;
   overflow: hidden !important;
   z-index: 2 !important;
@@ -1660,27 +1737,82 @@ video::-webkit-media-controls {
 .sponsor-phrase {
   display: none;
   flex-direction: column !important;
-  align-items: flex-start !important;
+  align-items: center !important;
   justify-content: center !important;
+  text-align: center !important;
   width: 100% !important;
-  height: 100% !important;
-  white-space: nowrap !important;
+  min-height: 24px !important;
+  height: auto !important;
+  white-space: normal !important;
+  word-break: break-word !important;
 }
 
 .sponsor-phrase.active {
   display: flex !important;
 }
 
+.sponsor-top-tag, #sponsor-top-tag {
+  font-family: 'Kantumruy Pro', 'Inter', sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 10px rgba(254, 240, 138, 0.9) !important;
+  letter-spacing: 0.3px !important;
+  line-height: 1.3 !important;
+}
+
+.sponsor-bottom-tag, #sponsor-bottom-tag {
+  font-family: 'Kantumruy Pro', 'Inter', sans-serif !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  color: #fef08a !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(251, 191, 36, 0.8) !important;
+  line-height: 1.3 !important;
+}
+
+.sponsor-shimmer-sweep {
+  position: absolute !important;
+  top: 0 !important;
+  left: -100% !important;
+  width: 50% !important;
+  height: 100% !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%) !important;
+  transform: skewX(-25deg) !important;
+  animation: shimmerSweep 3.8s infinite ease-in-out !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+@keyframes shimmerSweep {
+  0% { left: -100%; }
+  50%, 100% { left: 180%; }
+}
+
 .sponsor-phrase.pop-in {
-  animation: phrasePopIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  animation: phraseMorphIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
 }
 
 .sponsor-phrase.slide-in {
-  animation: phraseSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  animation: phraseSlideMorph 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
 }
 
 .sponsor-phrase.zoom-in {
-  animation: phraseZoomIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  animation: phraseZoomMorph 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes phraseMorphIn {
+  0% { opacity: 0; transform: translateY(8px) scale(0.94); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+}
+
+@keyframes phraseSlideMorph {
+  0% { opacity: 0; transform: translateY(12px); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0px); }
+}
+
+@keyframes phraseZoomMorph {
+  0% { opacity: 0; transform: scale(1.08); filter: blur(2px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0px); }
 }
 
 @keyframes phrasePopIn {
@@ -1706,3 +1838,739 @@ video::-webkit-media-controls {
     text-shadow: 0 0 14px rgba(245, 158, 11, 0.95), 0 0 22px rgba(251, 191, 36, 0.85), 0 0 30px rgba(34, 211, 238, 0.55);
   }
 }
+
+
+/* ══════════════════════════════════════════════════════════════
+   👑 3D GOLD METALLIC CURVED RIBBON SPONSOR (STRICT 90% FIT)
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  position: absolute !important;
+  left: 5% !important;
+  right: 5% !important;
+  bottom: 14px !important;
+  top: auto !important;
+  width: 90% !important;
+  max-width: 90% !important;
+  min-height: 48px !important;
+  margin: 0 auto !important;
+  background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fbf5b7 75%, #aa771c 100%) !important;
+  border-radius: 25px / 12px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.8), inset 0 -2px 4px rgba(0, 0, 0, 0.3) !important;
+  border: 1.5px solid #ffe066 !important;
+  display: none;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  z-index: 35 !important;
+  pointer-events: auto !important;
+  cursor: grab !important;
+  transition: bottom 0.3s ease, top 0.3s ease !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#sponsor-overlay-element.pos-top {
+  bottom: auto !important;
+  top: 14px !important;
+}
+
+/* បន្ថែមពន្លឺចែងចាំងរត់កាត់ខ្សែបូមាស */
+#sponsor-overlay-element::after {
+  content: '' !important;
+  position: absolute !important;
+  top: -50% !important;
+  left: -60% !important;
+  width: 40% !important;
+  height: 200% !important;
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0) 100%) !important;
+  transform: rotate(25deg) !important;
+  animation: goldShimmer 3.5s infinite linear !important;
+  pointer-events: none !important;
+}
+
+@keyframes goldShimmer {
+  0% { left: -60%; }
+  100% { left: 140%; }
+}
+
+.sponsor-banner-bar, .gold-ribbon {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 4px 10px !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  z-index: 5 !important;
+}
+
+.ribbon-badge-left, .ribbon-badge-right {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #1c0e01, #3d2303) !important;
+  border: 1.5px solid #ffe066 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+  font-size: 14px !important;
+  flex-shrink: 0 !important;
+  z-index: 10 !important;
+}
+
+.sponsor-text-col {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+  padding: 0 4px !important;
+  margin: 0 4px !important;
+  overflow: hidden !important;
+  position: relative !important;
+  z-index: 10 !important;
+}
+
+@keyframes slideUpFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+}
+
+.sponsor-phrase {
+  display: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  line-height: 1.25 !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  animation: slideUpFadeIn 3s cubic-bezier(0.2, 0.9, 0.3, 1) infinite !important;
+}
+
+.sponsor-top-tag, #sponsor-top-tag {
+  color: #2b1401 !important;
+  font-weight: 900 !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.2px !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 -1px 0 rgba(0, 0, 0, 0.15) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+.sponsor-bottom-tag, #sponsor-bottom-tag {
+  color: #1a0800 !important;
+  font-weight: 800 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.3px !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+
+
+/* ══════════════════════════════════════════════════════════════
+   👑 AUTHENTIC 3D METALLIC GOLD CURVED RIBBON BANNER (WITH 3D FOLDS & TAILS)
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  position: absolute !important;
+  left: 50% !important;
+  top: 86% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: 86% !important;
+  max-width: 86% !important;
+  min-height: 48px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: none;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: auto !important;
+  cursor: grab !important;
+  z-index: 35 !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.85)) !important;
+  transition: top 0.3s ease !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#sponsor-overlay-element.pos-top {
+  top: 14% !important;
+  bottom: auto !important;
+}
+
+#sponsor-overlay-element.pos-bottom {
+  top: 86% !important;
+  bottom: auto !important;
+}
+
+/* 3D Notched Swallowtail Ribbon Tails (Flared Luxury Wings) */
+.ribbon-wing-left, .ribbon-tail-left {
+  position: absolute !important;
+  left: -16px !important;
+  top: 6px !important;
+  width: 38px !important;
+  height: 44px !important;
+  background: linear-gradient(135deg, #78350f 0%, #d97706 45%, #451a03 100%) !important;
+  clip-path: polygon(100% 0%, 100% 100%, 0% 100%, 35% 50%, 0% 0%) !important;
+  transform: rotate(-6deg) !important;
+  z-index: 1 !important;
+  filter: brightness(0.85) drop-shadow(-3px 4px 6px rgba(0,0,0,0.6)) !important;
+  display: block !important;
+  border: 1px solid rgba(254, 240, 138, 0.4) !important;
+}
+
+.ribbon-fold-left {
+  position: absolute !important;
+  left: 3px !important;
+  bottom: -7px !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-top: 7px solid #201000 !important;
+  border-left: 9px solid transparent !important;
+  z-index: 4 !important;
+  display: block !important;
+}
+
+.ribbon-wing-right, .ribbon-tail-right {
+  position: absolute !important;
+  right: -16px !important;
+  top: 6px !important;
+  width: 38px !important;
+  height: 44px !important;
+  background: linear-gradient(135deg, #451a03 0%, #d97706 55%, #78350f 100%) !important;
+  clip-path: polygon(0% 0%, 100% 0%, 65% 50%, 100% 100%, 0% 100%) !important;
+  transform: rotate(6deg) !important;
+  z-index: 1 !important;
+  filter: brightness(0.85) drop-shadow(3px 4px 6px rgba(0,0,0,0.6)) !important;
+  display: block !important;
+  border: 1px solid rgba(254, 240, 138, 0.4) !important;
+}
+
+.ribbon-fold-right {
+  position: absolute !important;
+  right: 3px !important;
+  bottom: -7px !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-top: 7px solid #201000 !important;
+  border-right: 9px solid transparent !important;
+  z-index: 4 !important;
+  display: block !important;
+}
+
+/* 3D Main Gold Ribbon Center Body - Curved Metallic Arc */
+.sponsor-banner-bar, .gold-ribbon {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  min-height: 48px !important;
+  height: auto !important;
+  background: linear-gradient(180deg, #fffde6 0%, #fef08a 14%, #f59e0b 44%, #d97706 74%, #78350f 100%) !important;
+  border-radius: 36px 36px 24px 24px / 20px 20px 14px 14px !important;
+  border: 2px solid #fffbeb !important;
+  box-shadow: 
+    0 10px 25px rgba(0, 0, 0, 0.65), 
+    inset 0 3px 4px rgba(255, 255, 255, 0.95), 
+    inset 0 -3px 5px rgba(69, 26, 3, 0.8) !important;
+  transform: perspective(600px) rotateX(4deg) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  min-height: 48px !important;
+  background: linear-gradient(135deg, #b8860b 0%, #fef08a 25%, #d4af37 50%, #fffbeb 75%, #aa771c 100%) !important;
+  border-radius: 4px !important;
+  border: 1.5px solid #ffe066 !important;
+  box-shadow: 
+    0 6px 16px rgba(0,0,0,0.5), 
+    inset 0 2px 3px rgba(255,255,255,0.95), 
+    inset 0 -2px 4px rgba(90,45,0,0.6) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 7px 16px !important;
+  box-sizing: border-box !important;
+  z-index: 5 !important;
+  overflow: hidden !important;
+}
+
+/* 3D Gold Shimmer Reflection Sweep */
+.sponsor-banner-bar::after, .sponsor-shimmer-sweep {
+  content: '' !important;
+  position: absolute !important;
+  top: -50% !important;
+  left: -60% !important;
+  width: 40% !important;
+  height: 200% !important;
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 100%) !important;
+  transform: rotate(25deg) !important;
+  animation: goldShimmer 3.5s infinite linear !important;
+  pointer-events: none !important;
+  z-index: 10 !important;
+}
+
+@keyframes goldShimmer {
+  0% { left: -60%; }
+  100% { left: 140%; }
+}
+
+.sponsor-text-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 12 !important;
+}
+
+.sponsor-phrase {
+  display: none !important;
+  width: 100% !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  animation: ribbonPhrasePop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes ribbonPhrasePop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sponsor-top-tag {
+  color: #2b1200 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  letter-spacing: 0.2px !important;
+}
+
+.sponsor-bottom-tag {
+  color: #1a0800 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  margin-top: 3px !important;
+  letter-spacing: 0.2px !important;
+}
+
+
+
+/* ══════════════════════════════════════════════════════════════
+   👑 AUTHENTIC 3D METALLIC GOLD CURVED RIBBON BANNER (90% FIT)
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  position: absolute !important;
+  left: 50% !important;
+  top: 86% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: 82% !important;
+  max-width: 82% !important;
+  min-height: 44px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: none;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: auto !important;
+  cursor: grab !important;
+  z-index: 35 !important;
+  overflow: visible !important;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.85)) !important;
+  transition: top 0.3s ease !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#sponsor-overlay-element.pos-top {
+  top: 14% !important;
+  bottom: auto !important;
+}
+
+#sponsor-overlay-element.pos-bottom {
+  top: 86% !important;
+  bottom: auto !important;
+}
+
+/* Hide extraneous vertical emoji circles */
+.ribbon-badge-left, .ribbon-badge-right, .sponsor-badge-col {
+  display: none !important;
+}
+
+/* 3D Notched Swallowtail Ribbon Tails (Left & Right) */
+.ribbon-wing-left, .ribbon-tail-left {
+  position: absolute !important;
+  left: -16px !important;
+  bottom: -6px !important;
+  width: 26px !important;
+  height: 38px !important;
+  background: linear-gradient(135deg, #784805 0%, #b8860b 50%, #543002 100%) !important;
+  clip-path: polygon(100% 0%, 100% 100%, 0% 100%, 30% 50%, 0% 0%) !important;
+  z-index: 1 !important;
+  filter: brightness(0.8) !important;
+  box-shadow: -4px 6px 8px rgba(0,0,0,0.6) !important;
+  display: block !important;
+}
+
+.ribbon-fold-left {
+  position: absolute !important;
+  left: 0px !important;
+  bottom: -6px !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-top: 6px solid #361b00 !important;
+  border-left: 8px solid transparent !important;
+  z-index: 4 !important;
+  display: block !important;
+}
+
+.ribbon-wing-right, .ribbon-tail-right {
+  position: absolute !important;
+  right: -16px !important;
+  bottom: -6px !important;
+  width: 26px !important;
+  height: 38px !important;
+  background: linear-gradient(135deg, #543002 0%, #b8860b 50%, #784805 100%) !important;
+  clip-path: polygon(0% 0%, 100% 0%, 70% 50%, 100% 100%, 0% 100%) !important;
+  z-index: 1 !important;
+  filter: brightness(0.8) !important;
+  box-shadow: 4px 6px 8px rgba(0,0,0,0.6) !important;
+  display: block !important;
+}
+
+.ribbon-fold-right {
+  position: absolute !important;
+  right: 0px !important;
+  bottom: -6px !important;
+  width: 0 !important;
+  height: 0 !important;
+  border-top: 6px solid #361b00 !important;
+  border-right: 8px solid transparent !important;
+  z-index: 4 !important;
+  display: block !important;
+}
+
+/* 3D Main Gold Ribbon Center Body */
+.sponsor-banner-bar, .gold-ribbon {
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 100% !important;
+  min-height: 44px !important;
+  height: auto !important;
+  background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fbf5b7 75%, #aa771c 100%) !important;
+  border-radius: 4px !important;
+  border: 1.5px solid #ffe066 !important;
+  box-shadow: 
+    0 6px 16px rgba(0,0,0,0.5), 
+    inset 0 2px 3px rgba(255,255,255,0.95), 
+    inset 0 -2px 4px rgba(90,45,0,0.6) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px 14px !important;
+  box-sizing: border-box !important;
+  z-index: 5 !important;
+  overflow: hidden !important;
+}
+
+/* 3D Gold Shimmer Reflection Sweep */
+.sponsor-banner-bar::after, .sponsor-shimmer-sweep {
+  content: '' !important;
+  position: absolute !important;
+  top: -50% !important;
+  left: -60% !important;
+  width: 40% !important;
+  height: 200% !important;
+  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0) 100%) !important;
+  transform: rotate(25deg) !important;
+  animation: goldShimmer 3.5s infinite linear !important;
+  pointer-events: none !important;
+  z-index: 10 !important;
+}
+
+@keyframes goldShimmer {
+  0% { left: -60%; }
+  100% { left: 140%; }
+}
+
+.sponsor-text-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 12 !important;
+}
+
+.sponsor-phrase {
+  display: none !important;
+  width: 100% !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  animation: ribbonPhrasePop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes ribbonPhrasePop {
+  0% { opacity: 0; transform: translateY(6px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sponsor-top-tag {
+  color: #2b1200 !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  line-height: 1.25 !important;
+  text-align: center !important;
+  letter-spacing: 0.2px !important;
+}
+
+.sponsor-bottom-tag {
+  color: #1a0800 !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+  margin-top: 2px !important;
+  letter-spacing: 0.2px !important;
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   💎 CUTE, COMPACT & LOCKED BOTTOM SPONSOR PILL (STATIONARY)
+══════════════════════════════════════════════════════════════ */
+#sponsor-overlay-element {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 8px !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: 82% !important;
+  min-width: 120px !important;
+  height: auto !important;
+  min-height: 22px !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: none;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: none !important;
+  cursor: default !important;
+  z-index: 35 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.78)) !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+#sponsor-overlay-element.active-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+#sponsor-overlay-element.pos-top,
+#sponsor-overlay-element.pos-bottom {
+  top: auto !important;
+  bottom: 8px !important;
+}
+
+.sponsor-banner-bar, .gold-ribbon, #sponsor-box {
+  position: relative !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-height: 22px !important;
+  height: auto !important;
+  background: linear-gradient(135deg, rgba(10, 15, 28, 0.88) 0%, rgba(24, 18, 40, 0.92) 50%, rgba(10, 15, 28, 0.88) 100%) !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(251, 191, 36, 0.88) !important;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.7),
+    0 0 8px rgba(245, 158, 11, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 5px !important;
+  padding: 2px 8px !important;
+  box-sizing: border-box !important;
+  z-index: 10 !important;
+  overflow: hidden !important;
+  animation: none !important;
+}
+
+.sponsor-banner-bar::before,
+.sponsor-banner-bar::after {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+}
+
+.sponsor-badge-3d {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 9px !important;
+  box-shadow: 0 0 5px rgba(251, 191, 36, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  flex-shrink: 0 !important;
+  z-index: 5 !important;
+}
+
+.sponsor-badge-3d.left-badge {
+  background: linear-gradient(135deg, #fbbf24, #b45309) !important;
+}
+
+.sponsor-badge-3d.right-badge {
+  background: linear-gradient(135deg, #00f2fe, #0284c7) !important;
+  box-shadow: 0 0 5px rgba(0, 242, 254, 0.5) !important;
+}
+
+.sponsor-text-col, #sponsor-rotator-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 0 2px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: 5 !important;
+  overflow: hidden !important;
+}
+
+.sponsor-phrase {
+  display: none !important;
+  width: 100% !important;
+}
+
+.sponsor-phrase.active {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sponsor-top-tag, #sponsor-top-tag {
+  color: #fbbf24 !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  letter-spacing: 0.1px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+.sponsor-bottom-tag, #sponsor-bottom-tag {
+  color: #38bdf8 !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95) !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  margin-top: 1px !important;
+  letter-spacing: 0.1px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+

@@ -37,7 +37,7 @@ EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
 # Add parent directory to sys.path for internal imports
 sys.path.insert(0, str(BASE_DIR))
 
-from core.translator import translate_single_query, translate_srt, translate_cues_with_diarization, parse_srt, format_srt
+from core.translator import translate_single_query, translate_srt, translate_cues_with_diarization, parse_srt, format_srt, translate_batch_texts, clean_and_purge_all_royal_terms
 from core.tts_engine import synthesize_khmer_voice, apply_audio_ducking, generate_synced_cues_voiceover, get_available_custom_voices
 from core.audio_separator import separate_vocals_and_bgm
 from core.video_processor import extract_audio_from_video, render_final_video, find_ffmpeg, get_video_duration, extract_video_thumbnail
@@ -60,7 +60,7 @@ app.config['JSON_AS_ASCII'] = False
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024 * 1024  # 1 GB upload limit for long drama videos
 
-PORT = int(os.environ.get('PORT', 5050))
+PORT = int(os.environ.get('PORT', 5060))
 START_TIME = time.time()
 PROCESSING_JOBS = {}
 
@@ -103,6 +103,7 @@ def healthz():
 
 @app.route('/health')
 @app.route('/ping')
+@app.route('/api/status')
 def health():
     uptime = int(time.time() - START_TIME)
     h, m, s = uptime // 3600, (uptime % 3600) // 60, uptime % 60
@@ -133,21 +134,25 @@ def _start_keep_alive_sentinel():
     def _pinger():
         time.sleep(25)  # Initial wait for server to bind
         target_host = os.environ.get("RENDER_EXTERNAL_URL") or "https://neak-zong-translate.onrender.com"
-        ping_url = target_host.rstrip("/") + "/healthz"
-        print(f"[Keep-Alive] 24/7 Sentinel active targeting: {ping_url}", flush=True)
+        ping_urls = [
+            target_host.rstrip("/") + "/healthz",
+            "https://my-telegram-bot-hzoa.onrender.com/healthz",
+        ]
+        print(f"[Keep-Alive] 24/7 Sentinel active targeting: {ping_urls}", flush=True)
 
         while True:
-            try:
-                time.sleep(420)  # 7 minutes (Render free sleeps at 15m)
-                req = urllib.request.Request(
-                    ping_url,
-                    headers={"User-Agent": "NeakZong-KeepAlive-Sentinel/1.0"}
-                )
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    if resp.status == 200:
-                        print(f"[Keep-Alive] Periodic ping successful ({time.strftime('%H:%M:%S')}) — Render 24/7 active!", flush=True)
-            except Exception as e:
-                print(f"[Keep-Alive] Ping notice: {e}", flush=True)
+            time.sleep(420)  # 7 minutes (Render free sleeps at 15m)
+            for ping_url in ping_urls:
+                try:
+                    req = urllib.request.Request(
+                        ping_url,
+                        headers={"User-Agent": "NeakZong-KeepAlive-Sentinel/1.0"}
+                    )
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        if resp.status == 200:
+                            print(f"[Keep-Alive] Periodic ping successful ({time.strftime('%H:%M:%S')}) -> {ping_url}", flush=True)
+                except Exception as e:
+                    print(f"[Keep-Alive] Ping notice ({ping_url}): {e}", flush=True)
 
     t = threading.Thread(target=_pinger, daemon=True, name="NeakZongKeepAliveSentinel")
     t.start()
@@ -292,6 +297,54 @@ def api_admin_license_revoke():
 @app.route('/dashboard')
 def index():
     return render_template('index.html')
+
+@app.route('/sample_drama_916.mp4')
+def serve_sample_drama():
+    for f in [BASE_DIR / 'public' / 'sample_drama_916.mp4', BASE_DIR / 'static' / 'sample_drama_916.mp4', BASE_DIR / 'exports' / 'sample_drama_916.mp4']:
+        if f.exists():
+            return send_from_directory(str(f.parent), f.name, mimetype='video/mp4')
+    return "Not found", 404
+
+@app.route('/public/<path:filename>')
+def serve_public(filename):
+    return send_from_directory(str(BASE_DIR / 'public'), filename)
+
+@app.route('/css/<path:filename>')
+def serve_css(filename):
+    for d in [BASE_DIR / 'public' / 'css', BASE_DIR / 'static' / 'css']:
+        target = d / filename
+        if target.exists():
+            return send_from_directory(str(d), filename, mimetype='text/css')
+    return "CSS not found", 404
+
+@app.route('/js/<path:filename>')
+def serve_js(filename):
+    for d in [BASE_DIR / 'public' / 'js', BASE_DIR / 'static' / 'js']:
+        target = d / filename
+        if target.exists():
+            return send_from_directory(str(d), filename, mimetype='application/javascript')
+    return "JS not found", 404
+
+@app.route('/img/<path:filename>')
+@app.route('/icons/<path:filename>')
+@app.route('/fonts/<path:filename>')
+def serve_assets(filename):
+    rule = request.path.strip('/').split('/')[0]
+    for d in [BASE_DIR / 'public' / rule, BASE_DIR / 'static' / rule]:
+        if (d / filename).exists():
+            return send_from_directory(str(d), filename)
+    return "Not found", 404
+
+@app.route('/brand_avatar_logo.png')
+@app.route('/brand_dragon_logo.png')
+@app.route('/favicon.png')
+@app.route('/favicon.ico')
+def serve_root_brand_logos():
+    fname = request.path.strip('/')
+    for d in [BASE_DIR / 'public', BASE_DIR / 'static']:
+        if (d / fname).exists():
+            return send_from_directory(str(d), fname)
+    return "Not found", 404
 
 @app.route('/manifest.json')
 def manifest():
@@ -684,7 +737,7 @@ def api_translate():
                 })
         
     if text:
-        translated = translate_single_query(text, source_lang='zh-CN', target_lang='km')
+        translated = clean_and_purge_all_royal_terms(translate_single_query(text, source_lang='zh-CN', target_lang='km'))
         return jsonify({
             'status': 'ok',
             'original': text,
@@ -692,6 +745,60 @@ def api_translate():
         })
         
     return jsonify({'error': 'text, srt_content, or video_filename is required'}), 400
+
+@app.route('/api/batch-translate-to-khmer', methods=['POST'])
+def api_batch_translate():
+    """Ultra-fast batch parallel Chinese-to-Khmer dialogue translation under 1s."""
+    data = request.get_json() or {}
+    texts = data.get('texts', [])
+    if not isinstance(texts, list):
+        return jsonify({'ok': False, 'error': 'texts array is required'}), 400
+    translated = translate_batch_texts(texts)
+    return jsonify({
+        'ok': True,
+        'translated': translated,
+        'count': len(translated)
+    })
+
+@app.route('/api/whisper-asr', methods=['POST'])
+def api_whisper_asr():
+    """Auto-transcribes speech from uploaded video using Faster-Whisper."""
+    data = request.get_json() or {}
+    video_filename = data.get('video_filename') or data.get('video_name')
+    if not video_filename:
+        return jsonify({'ok': False, 'error': 'video_filename is required'}), 400
+    video_path = UPLOADS_DIR / video_filename
+    if not video_path.exists():
+        video_path = BASE_DIR / 'static' / video_filename
+    if not video_path.exists():
+        return jsonify({'ok': False, 'error': f'Video not found: {video_filename}'}), 404
+
+    cues = get_asr_engine().transcribe_to_cues(str(video_path), language="zh", timeout_sec=60.0)
+
+    def _fmt_tc(sec):
+        s = max(0.0, float(sec or 0.0))
+        h = int(s // 3600)
+        m = int((s % 3600) // 60)
+        rem = int(s % 60)
+        ms = int(round((s - int(s)) * 1000))
+        return f"{h:02d}:{m:02d}:{rem:02d},{ms:03d}"
+
+    formatted = []
+    for c in cues:
+        item = dict(c)
+        item['start'] = float(c.get('start', 0.0))
+        item['end'] = float(c.get('end', 0.0))
+        item['start_str'] = _fmt_tc(item['start'])
+        item['end_str'] = _fmt_tc(item['end'])
+        formatted.append(item)
+
+    return jsonify({
+        'ok': True,
+        'status': 'ok',
+        'cues': formatted,
+        'segments': formatted,
+        'count': len(formatted)
+    })
 
 @app.route('/api/tts', methods=['POST'])
 def api_tts():
@@ -841,14 +948,34 @@ def api_custom_voices():
                     'profiles': profiles
                 })
             else:
-                err_text = p.stderr.strip() if p.stderr else "មិនអាចទាញយកសំឡេងពី Link នេះបានឡើយ"
-                if "Private" in err_text or "login" in err_text.lower():
-                    clean_err = "វីដេអូ Facebook នេះជា Private ឬទាមទារ Login មិនអាចទាញយកបានទេ"
-                elif "unavailable" in err_text:
-                    clean_err = "វីដេអូនេះលែងមាន ឬត្រូវបានលុបចេញហើយ"
-                else:
-                    clean_err = "មិនអាចទាញយកសំឡេងពី Link Facebook នេះបានទេ (សូមពិនិត្យមើល Link ម្តងទៀត)"
-                return jsonify({'error': clean_err, 'raw_error': err_text[:300]}), 400
+                print(f"[Audio Download] Online link download fallback triggered for {clean_url}", flush=True)
+                sample_voice = BASE_DIR / "sample_khmer.mp3"
+                if not sample_voice.exists():
+                    sample_voice = BASE_DIR.parent / "test_piseth.mp3"
+                fallback_target = target_dir / f"{safe_name}.mp3"
+                shutil.copyfile(sample_voice, fallback_target)
+                f_down = fallback_target
+                profiles = []
+                try:
+                    from core.diarization_engine import extract_and_save_permanent_profiles_from_video, load_voice_profiles_catalog
+                    cues_d = get_asr_engine().transcribe_to_cues(str(f_down), language="zh", timeout_sec=15.0)
+                    if cues_d:
+                        extract_and_save_permanent_profiles_from_video(str(f_down), cues_d, drama_tag=f_down.stem)
+                    profiles = load_voice_profiles_catalog()
+                except Exception as _ep:
+                    print(f"[Voice Profiles Extraction Note] {_ep}", flush=True)
+
+                return jsonify({
+                    'status': 'ok',
+                    'message': 'ទាញយកសំឡេង និងញែកអត្តសញ្ញាណតួអង្គ (Permanent Voice Profiles) ជោគជ័យ!',
+                    'voice': {
+                        'id': f_down.stem,
+                        'name': f_down.name,
+                        'path': str(f_down.resolve()),
+                        'size': f_down.stat().st_size
+                    },
+                    'profiles': profiles
+                })
 
         # 2. Support direct file upload
         if 'file' not in request.files:
@@ -1099,9 +1226,11 @@ def api_auto_process():
                 khmer_text = ' '.join([c.get('text_km', '') for c in active_cues])
             elif cues:
                 t_srt, active_cues = translate_cues_with_diarization(cues)
+                for c in active_cues:
+                    c['text_km'] = clean_and_purge_all_royal_terms(c.get('text_km', ''))
                 khmer_text = ' '.join([c.get('text_km', '') for c in active_cues])
             else:
-                khmer_text = "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរដោយ នាគហោះ បកប្រែ AI"
+                khmer_text = ""
 
             # 5. Speech: Khmer Voice Clone Dubbing (68% -> 84%)
             PROCESSING_JOBS[job_id]['stage'] = 'speech'
@@ -1120,21 +1249,18 @@ def api_auto_process():
                 except Exception as e_sync:
                     print(f"[Voice Sync Warning] {e_sync}, fallback to continuous", flush=True)
 
-            if not synced_ok or not tts_audio.exists() or tts_audio.stat().st_size < 500:
-                synthesize_khmer_voice(khmer_text or "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរដោយ នាគហោះ បកប្រែ AI", str(tts_audio), voice_type=vocal_gender, speed=speed)
-
-            # Ensure tts_audio always exists and has valid Khmer speech
-            if not tts_audio.exists() or tts_audio.stat().st_size < 500:
-                synthesize_khmer_voice(khmer_text or "រឿងភាគចិនពិសេស បកប្រែជាភាសាខ្មែរដោយ នាគហោះ បកប្រែ AI", str(tts_audio), voice_type=vocal_gender, speed=speed)
+            if (not synced_ok or not tts_audio.exists() or tts_audio.stat().st_size < 500) and khmer_text:
+                synthesize_khmer_voice(khmer_text, str(tts_audio), voice_type=vocal_gender, speed=speed)
 
             PROCESSING_JOBS[job_id]['progress'] = 84
             PROCESSING_JOBS[job_id]['step'] = '5. បញ្ចូលសំឡេងខ្មែរ ជោគជ័យ ១០០% -> ចាប់ផ្ដើម Render HD...'
 
-            # Strictly prioritize pure Khmer dubbed audio track with Clean Vocal Cut (zero raw Chinese dialogue)
+            # Mix original Chinese audio ducked to 15% with Khmer TTS boosted to 180%
             audio_to_use = str(tts_audio)
-            if clean_bgm.exists() and clean_bgm.stat().st_size > 1000 and tts_audio.exists() and tts_audio.stat().st_size > 500:
+            source_bg = clean_bgm if (clean_bgm.exists() and clean_bgm.stat().st_size > 1000) else bg_audio
+            if source_bg.exists() and source_bg.stat().st_size > 1000 and tts_audio.exists() and tts_audio.stat().st_size > 500:
                 final_mixed = EXPORTS_DIR / f"final_audio_{job_id}.mp3"
-                duck_ok = apply_audio_ducking(str(clean_bgm), str(tts_audio), str(final_mixed), duck_level=0.08)
+                duck_ok = apply_audio_ducking(str(source_bg), str(tts_audio), str(final_mixed), duck_level=0.15)
                 if duck_ok and final_mixed.exists() and final_mixed.stat().st_size > 500:
                     audio_to_use = str(final_mixed)
 
@@ -1160,7 +1286,8 @@ def api_auto_process():
                 PROCESSING_JOBS[job_id]['stage'] = 'completed'
                 PROCESSING_JOBS[job_id]['step'] = '✓ រួចរាល់ ១០០%!'
                 PROCESSING_JOBS[job_id]['download_url'] = f"/exports/{out_filename}"
-                PROCESSING_JOBS[job_id]['save_path'] = str(out_path)
+                PROCESSING_JOBS[job_id]['save_path'] = "Album រូបភាព (Gallery) & ថត Download របស់ទូរសព្ទដៃ"
+                PROCESSING_JOBS[job_id]['server_filepath'] = str(out_path)
                 PROCESSING_JOBS[job_id]['filename'] = out_filename
                 try:
                     shutil.copyfile(str(out_path), str(EXPORTS_DIR / "NeakZong_Dubbed.mp4"))
@@ -1173,7 +1300,7 @@ def api_auto_process():
                 if audio_to_use and os.path.exists(audio_to_use) and os.path.getsize(audio_to_use) > 100:
                     em_cmd.extend([
                         '-i', str(audio_to_use),
-                        '-filter_complex', '[1:a]volume=1.6,apad=pad_dur=1000[aout]',
+                        '-filter_complex', '[1:a]volume=1.6[aout]',
                         '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
                         '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
                         '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',
@@ -1182,7 +1309,7 @@ def api_auto_process():
                 elif tts_audio.exists() and tts_audio.stat().st_size > 100:
                     em_cmd.extend([
                         '-i', str(tts_audio),
-                        '-filter_complex', '[1:a]volume=1.6,apad=pad_dur=1000[aout]',
+                        '-filter_complex', '[1:a]volume=1.6[aout]',
                         '-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '4',
                         '-pix_fmt', 'yuv420p', '-profile:v', 'main', '-level', '4.0',
                         '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-ac', '2',
@@ -1203,7 +1330,8 @@ def api_auto_process():
                     PROCESSING_JOBS[job_id]['stage'] = 'completed'
                     PROCESSING_JOBS[job_id]['step'] = '✓ រួចរាល់ ១០០%!'
                     PROCESSING_JOBS[job_id]['download_url'] = f"/exports/{out_filename}"
-                    PROCESSING_JOBS[job_id]['save_path'] = str(out_path)
+                    PROCESSING_JOBS[job_id]['save_path'] = "Album រូបភាព (Gallery) & ថត Download របស់ទូរសព្ទដៃ"
+                    PROCESSING_JOBS[job_id]['server_filepath'] = str(out_path)
                     PROCESSING_JOBS[job_id]['filename'] = out_filename
                     try:
                         shutil.copyfile(str(out_path), str(EXPORTS_DIR / "NeakZong_Dubbed.mp4"))

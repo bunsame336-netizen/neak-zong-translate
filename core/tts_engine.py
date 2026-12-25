@@ -127,10 +127,10 @@ def synthesize_khmer_voice(
             voice = KHMER_VOICES['female']
             actual_pitch += 9
             actual_speed = actual_speed * 1.10
-        elif 'child' in v_type or 'kid' in v_type or 'boy' in v_type:
+        elif 'child' in v_type or 'kid' in v_type or 'boy' in v_type or 'baby' in v_type:
             voice = KHMER_VOICES['female']  # Sreymom as sweet bright child base
-            actual_pitch += 7               # +7Hz (sweet youthful child voice)
-            actual_speed = actual_speed * 1.08  # +8% brisk playful child tempo
+            actual_pitch += 13              # +13Hz (sweet youthful child voice)
+            actual_speed = actual_speed * 1.16  # +16% playful child tempo
         elif 'elder' in v_type or 'old' in v_type:
             voice = KHMER_VOICES['male']    # Piseth as deep mature elder base
             actual_pitch -= 5               # -5Hz (calm deep elder tone)
@@ -254,13 +254,12 @@ def apply_audio_ducking(
             return True
 
         # FFmpeg filter:
-        # [0:a] is original Chinese dialogue / BGM, [1:a] is Khmer voiceover
-        # sidechaincompress aggressively dips Chinese speech (ratio=16, attack=5ms) whenever Khmer speaks
+        # [0:a] is original Chinese dialogue (ducked to 15% volume per user instruction)
+        # [1:a] is Khmer voiceover (boosted to 1.8 / 180% volume per user instruction)
         filter_complex = (
-            f"[0:a]volume=0.04[bg];"
-            f"[bg][1:a]sidechaincompress=threshold=0.03:ratio=24:attack=5:release=350[ducked];"
-            f"[1:a]volume=2.2[voice];"
-            f"[ducked][voice]amix=inputs=2:duration=first:dropout_transition=1[out]"
+            f"[0:a]volume=0.15[bg];"
+            f"[1:a]volume=1.8[voice];"
+            f"[bg][voice]amix=inputs=2:duration=first:dropout_transition=2[out]"
         )
         
         cmd = [
