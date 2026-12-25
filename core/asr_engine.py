@@ -32,8 +32,8 @@ class ChineseSpeechRecognizer:
             try:
                 from faster_whisper import WhisperModel
                 print(f"[ASR] Initializing Faster-Whisper ({self.model_size}, int8 CPU)...", flush=True)
-                # tiny int8 model with multi-threading (threads=4) for ultrafast CPU transcription (<20s)
-                return WhisperModel(self.model_size, device="cpu", compute_type="int8", cpu_threads=4, num_workers=2)
+                threads = 2 if os.environ.get("RENDER") else 4
+                return WhisperModel(self.model_size, device="cpu", compute_type="int8", cpu_threads=threads, num_workers=1)
             except Exception as e:
                 print(f"[ASR] Faster-Whisper load error: {e}", flush=True)
                 return False
@@ -110,7 +110,7 @@ class ChineseSpeechRecognizer:
 
         def _run_transcription():
             cues_list = []
-            model = self._get_model(timeout_sec=35.0)
+            model = self._get_model(timeout_sec=60.0)
             if not model:
                 return self._fallback_cues(actual_duration)
 
